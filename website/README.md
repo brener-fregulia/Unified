@@ -31,6 +31,11 @@ unknown URLs use the Pages `404.html` with localized recovery links.
 
 ## Content and build
 
+`src/compat.ts` holds the table of Minecraft versions and loaders and the
+known limitations. A test compares the table with the
+[qualification ledger](../docs/development/qualification-ledger.json); update
+the limitations by hand when a defect or restriction changes.
+
 Shared typed records hold identifiers, scope, locale-independent facts,
 source links and future release references. Localized prose lives next to
 its record. Summaries link to the owning specifications and the engineering

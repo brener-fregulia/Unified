@@ -8,8 +8,13 @@ type Text = {
   source: string; prerelease: string; tagline: string; pitch: string; explore: string;
   overview: string; products: [string, string, string]; productCopy: [string, string, string];
   featureIntro: string; docsIntro: string; install: string; installCopy: string; configure: string;
-  configureCopy: string; companionCopy: string; roadmap: string; releasePlan: string; spec: string;
-  engineeringIntro: string; downloadsIntro: string; compatibility: string; clientTarget: string; serverTarget: string;
+  configureCopy: string; companionCopy: string[]; roadmap: string; releasePlan: string; spec: string;
+  engineeringIntro: string; downloadsIntro: string; compatibility: string; compatibilityIntro: string;
+  gameVersion: string; cellBuild: string; cellBeta: string; cellNone: string; tableCaption: string; legend: string;
+  files: string; clientFiles: string; serverFiles: string; knownLimits: string; seeCompatibility: string;
+  productTags: [string, string, string]; onPage: string; footerNav: string; breadcrumb: string;
+  needsServer: string; betterWithServer: string; clientOnly: string; experimental: string;
+  choose: string; chooseCopy: [string, string][];
   changelogIntro: string; noHistory: string; devHistory: string; history: string; sources: string; commits: string;
   creditsIntro: string; creditsCopy: string; identity: string; missing: string; missingCopy: string;
   method: string; findings: string; limits: string; usage: string; status: string; footer: string;
@@ -26,25 +31,44 @@ export const messages: Localized<Text> = {
     productCopy: [
       'See what you need while you play, from armor durability to the block under your crosshair. Search and manage inventories with fewer steps.',
       'The client avoids unnecessary work in specific paths, including local server-list pings and returning to the menu while a world saves.',
-      'An optional server mod or Paper plugin can add details to Target Info, such as exact trial spawner cooldowns, and lets administrators allow Shulker Access.',
+      'A separate mod or Paper plugin for server administrators. It adds details to Target Info, such as exact trial spawner cooldowns, and lets administrators allow Shulker Access.',
+    ],
+    productTags: ['Part of Unified Client', 'Part of Unified Client', 'Optional, for servers'],
+    onPage: 'On this page', footerNav: 'More pages', breadcrumb: 'Breadcrumb',
+    needsServer: 'In multiplayer, needs Unified Server', betterWithServer: 'More details with Unified Server', clientOnly: 'Client only', experimental: 'Experimental',
+    choose: 'Unified Client or Unified Server?',
+    chooseCopy: [
+      ['Unified Client', 'For players. One mod with every feature on this site. It works in singleplayer and on any server, including servers without Unified.'],
+      ['Unified Server', 'For server administrators, and always optional. It has no features of its own for players: it answers questions that a Minecraft server normally does not, and only for players who use Unified Client. Everyone else can still join.'],
     ],
     featureIntro: 'These features exist in development builds only; none has been published. Inclusion in the first public release depends on its acceptance checks.',
-    docsIntro: 'Unified Client contains the QoL and Optimizations components and their shared settings. It works without the optional server companion.',
+    docsIntro: 'What each part of Unified does, how to install it and where to find the settings.',
     install: 'Installation and compatibility',
-    installCopy: 'There is no public installer or release JAR yet. Once official builds are published, follow the Minecraft and loader versions listed for the release. Install the client JAR in the client instance’s mods folder; on Fabric, also install its required Fabric API version.',
+    installCopy: 'There is no public installer or release JAR yet. Once official builds are published, choose the file for your exact Minecraft version and loader, and put it in the mods folder of your game. On Fabric you also need Fabric API. NeoForge and Forge need nothing else.',
     configure: 'Find your settings',
     configureCopy: 'Open Unified from Minecraft’s Options screen. Choose a module in the tabs at the top, then use the sidebar to find its features and controls. An optional Mod Menu entry can also open the settings workspace.',
-    companionCopy: 'Administrators can add Unified Server separately on a Fabric, NeoForge or Forge dedicated server, or as a Paper plugin. Use /unified status and /unified validate for local checks. In the game, the Unified Server tab of the settings shows the companion’s versions and state; administrators can read its configuration and, with the configuration permission, change it. Remote Shulker Summary is off by default and uses vanilla reach and access rules. It does not consult third-party protection. Enabling a provider can require players to reconnect.',
+    companionCopy: [
+      'Unified Server is optional. Without it, Unified Client works as usual: Target Info shows what the game itself knows, and Shulker Access is available only in your own singleplayer worlds.',
+      'Administrators install it in the mods folder of a Fabric, NeoForge or Forge server, or in the plugins folder of a Paper server. The commands /unified status and /unified validate check the installation.',
+      'In the game, the Unified Server tab of the settings shows its versions and state. Administrators can read its configuration there and, with the configuration permission, change it. Players may have to reconnect after a change.',
+      'Shulker Access and the summary of placed Shulker Boxes are off until an administrator turns them on. The summary follows Minecraft’s own reach and access rules and does not ask protection plugins.',
+    ],
     roadmap: 'Project roadmap', releasePlan: 'Release plan', spec: 'Read the repository specification',
     engineeringIntro: 'Technical notes grounded in repository evidence. Each article identifies what was measured or tested and links to the original method and results.',
     downloadsIntro: 'Unified is in pre-release development. There are no official downloads yet.',
-    compatibility: 'Current development targets',
-    clientTarget: 'Minecraft Java Edition 26.1 to 26.4.1 with Fabric, NeoForge or Forge. NeoForge and Forge builds are newer: they start on each of these versions, but most of their feature tests have run on 26.3 only. Builds for Minecraft 1.21 to 1.21.11 are being tested and are not supported yet. On 1.21.2, NeoForge itself only has beta versions, so the Unified build for it is a beta, tested with NeoForge 21.2.1-beta.',
-    serverTarget: 'The optional Unified Server is in development as one JAR for Fabric, NeoForge and Paper, with a separate JAR for Forge. Paper is limited to 26.3 for now, and NeoForge and Forge have been tested on real dedicated servers on 26.3 only. Release validation is not complete.',
+    compatibility: 'Versions in development', seeCompatibility: 'Minecraft versions and loaders',
+    compatibilityIntro: 'Unified is being developed for these combinations of Minecraft Java Edition and loader. A build exists for each one and testing continues. None has finished release testing, so none is officially supported yet.',
+    tableCaption: 'Development builds by Minecraft version and loader', gameVersion: 'Minecraft',
+    cellBuild: 'In testing', cellBeta: 'Beta', cellNone: 'None',
+    legend: 'Fabric, NeoForge and Forge have both Unified Client and Unified Server. Paper has only Unified Server, because it is server software. “Beta” means that NeoForge itself has only beta versions there. “None” means that no Forge release or no stable Paper build exists for that version.',
+    files: 'Which file will I need?',
+    clientFiles: 'On Minecraft 26.1 or later, one file serves Fabric and NeoForge, and Forge has its own. On 1.21 to 1.21.11 each loader has its own file. Every file works only on the exact Minecraft version in its name.',
+    serverFiles: 'You only need it if you run a server, and it is optional. On 26.1 or later one file serves Fabric and NeoForge, and also Paper on 26.3, 26.2 and 26.1.2. Forge has its own file. On 1.21 to 1.21.11 each platform has its own.',
+    knownLimits: 'Known limitations',
     changelogIntro: 'Official history begins with the first public release. The repository keeps separate records of development changes.',
     noHistory: 'No official releases yet.', devHistory: 'Development changelogs', history: 'Official feature history',
     sources: 'Original evidence', commits: 'Source commits', creditsIntro: 'Unified is created by Brener Renan Duemes Fregulia. Its original source code is licensed under Apache-2.0.',
-    creditsCopy: 'Unified Server for Paper, and the server JAR that includes it, will be distributed under GPL-3.0-only because Paper uses that license. No download contains third-party code. Features inspired by other mods reproduce their behavior, never their code or artwork, and each specification names its inspiration.',
+    creditsCopy: 'Unified Server for Paper, and the server JAR that includes it, will be distributed under GPL-3.0-only because Paper uses that license. The Forge client files for Minecraft 1.21.9 and earlier will include the MixinExtras library (MIT license); no other file contains third-party code. Features inspired by other mods reproduce their behavior, never their code or artwork, and each specification names its inspiration.',
     identity: 'The geometric website identity was created for RM1 and is awaiting visual approval.',
     missing: 'Page not found', missingCopy: 'Choose a language to return to Unified or browse the feature catalog.',
     method: 'Method', findings: 'Findings', limits: 'Limitations', usage: 'How to use it',
@@ -60,25 +84,44 @@ export const messages: Localized<Text> = {
     productCopy: [
       'Veja o que importa enquanto joga, da durabilidade da armadura ao bloco sob a mira. Pesquise e gerencie inventários com menos passos.',
       'O cliente evita trabalho desnecessário em situações específicas, como pings a endereços locais na lista de servidores e a volta ao menu enquanto um mundo é salvo.',
-      'Um módulo de servidor opcional, como mod ou plugin Paper, pode acrescentar detalhes às Informações do Alvo, como a recarga exata de geradores de desafio, e permite que administradores liberem o Acesso à Caixa de Shulker.',
+      'Um mod ou plugin Paper separado, para administradores de servidores. Ele acrescenta detalhes às Informações do Alvo, como a recarga exata dos geradores do desafio, e permite que administradores liberem o Acesso à Caixa de Shulker.',
+    ],
+    productTags: ['Parte do Unified Client', 'Parte do Unified Client', 'Opcional, para servidores'],
+    onPage: 'Nesta página', footerNav: 'Mais páginas', breadcrumb: 'Trilha de navegação',
+    needsServer: 'No multijogador, precisa do Unified Server', betterWithServer: 'Mais detalhes com o Unified Server', clientOnly: 'Só no cliente', experimental: 'Experimental',
+    choose: 'Unified Client ou Unified Server?',
+    chooseCopy: [
+      ['Unified Client', 'Para jogadores. Um único mod com todos os recursos deste site. Funciona no modo um jogador e em qualquer servidor, inclusive nos que não usam o Unified.'],
+      ['Unified Server', 'Para administradores de servidores, e sempre opcional. Ele não traz recursos próprios para os jogadores: responde a perguntas que um servidor de Minecraft normalmente não responde, e só para quem usa o Unified Client. Os demais jogadores continuam entrando normalmente.'],
     ],
     featureIntro: 'Estes recursos existem apenas em versões de desenvolvimento; nenhum foi publicado. A inclusão no primeiro lançamento público depende dos critérios de aceitação.',
-    docsIntro: 'O Unified Client inclui os componentes de qualidade de vida e otimizações e suas configurações compartilhadas. Ele funciona sem o módulo opcional do servidor.',
+    docsIntro: 'O que cada parte do Unified faz, como instalar e onde encontrar as configurações.',
     install: 'Instalação e compatibilidade',
-    installCopy: 'Ainda não há instalador nem JAR de lançamento público. Quando houver versões oficiais, siga as versões de Minecraft e do carregador indicadas para o lançamento. Coloque o JAR do cliente na pasta mods da instância; no Fabric, instale também a versão exigida do Fabric API.',
+    installCopy: 'Ainda não há instalador nem JAR de lançamento público. Quando houver versões oficiais, escolha o arquivo para a sua versão exata do Minecraft e o seu carregador e coloque-o na pasta mods do jogo. No Fabric, instale também o Fabric API. No NeoForge e no Forge, nada mais é necessário.',
     configure: 'Encontre suas configurações',
     configureCopy: 'Abra o Unified pela tela de opções do Minecraft. Escolha um módulo nas abas do topo e use a barra lateral para encontrar os recursos e seus controles. Uma entrada opcional no Mod Menu também pode abrir as configurações.',
-    companionCopy: 'Administradores podem instalar o Unified Server separadamente em um servidor dedicado Fabric, NeoForge ou Forge, ou como plugin Paper. Use /unified status e /unified validate para verificações locais. No jogo, a aba Unified Server das configurações mostra as versões e o estado do Unified Server; administradores podem ler a configuração e, com a permissão de configuração, alterá-la. O resumo remoto de shulker vem desativado e segue as regras de alcance e acesso do jogo base. Ele não consulta proteções de terceiros. Ativar um provedor pode exigir que os jogadores se reconectem.',
+    companionCopy: [
+      'O Unified Server é opcional. Sem ele, o Unified Client funciona normalmente: as Informações do Alvo mostram o que o próprio jogo sabe, e o Acesso à Caixa de Shulker fica disponível apenas nos seus mundos de um jogador.',
+      'Administradores o instalam na pasta mods de um servidor Fabric, NeoForge ou Forge, ou na pasta plugins de um servidor Paper. Os comandos /unified status e /unified validate verificam a instalação.',
+      'No jogo, a aba Unified Server das configurações mostra as versões e o estado dele. Administradores podem ler a configuração ali e, com a permissão de configuração, alterá-la. Depois de uma mudança, talvez os jogadores precisem se reconectar.',
+      'O Acesso à Caixa de Shulker e o resumo das caixas de shulker colocadas ficam desativados até que um administrador os ative. O resumo segue as regras de alcance e acesso do próprio Minecraft e não consulta plugins de proteção.',
+    ],
     roadmap: 'Roteiro do projeto', releasePlan: 'Plano de lançamento', spec: 'Ler a especificação no repositório',
     engineeringIntro: 'Notas técnicas baseadas em evidências do repositório. Cada artigo identifica o que foi medido ou testado e aponta para o método e os resultados originais.',
     downloadsIntro: 'O Unified está em desenvolvimento pré-lançamento. Ainda não há downloads oficiais.',
-    compatibility: 'Alvos atuais de desenvolvimento',
-    clientTarget: 'Minecraft Java Edition 26.1 a 26.4.1 com Fabric, NeoForge ou Forge. As versões para NeoForge e Forge são mais recentes: iniciam em cada uma dessas versões do jogo, mas a maior parte dos testes de recursos foi feita apenas na 26.3. As versões para o Minecraft 1.21 a 1.21.11 estão em teste e ainda não são compatíveis. Na 1.21.2, o próprio NeoForge só tem versões beta. Por isso, a versão do Unified para ela é beta, testada com o NeoForge 21.2.1-beta.',
-    serverTarget: 'O Unified Server, opcional, está em desenvolvimento como um único JAR para Fabric, NeoForge e Paper, com um JAR separado para Forge. No Paper, ele se limita à 26.3 por enquanto; em NeoForge e Forge, os testes em servidores dedicados reais foram feitos apenas na 26.3. A validação de lançamento não foi concluída.',
+    compatibility: 'Versões em desenvolvimento', seeCompatibility: 'Versões do Minecraft e carregadores',
+    compatibilityIntro: 'O Unified está sendo desenvolvido para estas combinações de Minecraft Java Edition e carregador. Há uma versão de desenvolvimento para cada uma, e os testes continuam. Nenhuma concluiu os testes de lançamento. Por isso, nenhuma tem suporte oficial ainda.',
+    tableCaption: 'Versões de desenvolvimento por versão do Minecraft e carregador', gameVersion: 'Minecraft',
+    cellBuild: 'Em teste', cellBeta: 'Beta', cellNone: 'Não há',
+    legend: 'Fabric, NeoForge e Forge têm o Unified Client e o Unified Server. O Paper tem só o Unified Server, porque é um software de servidor. “Beta” significa que o próprio NeoForge só tem versões beta ali. “Não há” significa que não existe versão do Forge ou build estável do Paper para aquela versão.',
+    files: 'De qual arquivo vou precisar?',
+    clientFiles: 'No Minecraft 26.1 ou mais recente, um único arquivo atende Fabric e NeoForge, e o Forge tem o seu. Do 1.21 ao 1.21.11, cada carregador tem o próprio arquivo. Cada arquivo funciona apenas na versão exata do Minecraft indicada no nome.',
+    serverFiles: 'Só é necessário para quem administra um servidor, e é opcional. No 26.1 ou mais recente, um único arquivo atende Fabric e NeoForge, e também o Paper na 26.3, na 26.2 e na 26.1.2. O Forge tem o seu. Do 1.21 ao 1.21.11, cada plataforma tem o próprio arquivo.',
+    knownLimits: 'Limitações conhecidas',
     changelogIntro: 'O histórico oficial começa no primeiro lançamento público. O repositório mantém registros separados das alterações em desenvolvimento.',
     noHistory: 'Ainda não há lançamentos oficiais.', devHistory: 'Históricos de desenvolvimento', history: 'Histórico oficial do recurso',
     sources: 'Evidências originais', commits: 'Commits de origem', creditsIntro: 'O Unified é criado por Brener Renan Duemes Fregulia. Seu código-fonte original usa a licença Apache-2.0.',
-    creditsCopy: 'O Unified Server para Paper, e o JAR de servidor que o inclui, serão distribuídos sob a GPL-3.0-only porque o Paper usa essa licença. Nenhum download contém código de terceiros. Os recursos inspirados em outros mods reproduzem o comportamento deles, nunca o código ou a arte, e cada especificação cita sua inspiração.',
+    creditsCopy: 'O Unified Server para Paper, e o JAR de servidor que o inclui, serão distribuídos sob a GPL-3.0-only porque o Paper usa essa licença. Os arquivos do cliente para Forge no Minecraft 1.21.9 e em versões anteriores incluirão a biblioteca MixinExtras (licença MIT); nenhum outro arquivo contém código de terceiros. Os recursos inspirados em outros mods reproduzem o comportamento deles, nunca o código ou a arte, e cada especificação cita sua inspiração.',
     identity: 'A identidade geométrica do site foi criada para RM1 e aguarda aprovação visual.',
     missing: 'Página não encontrada', missingCopy: 'Escolha um idioma para voltar ao Unified ou acesse o catálogo de recursos.',
     method: 'Método', findings: 'Resultados', limits: 'Limitações', usage: 'Como usar',

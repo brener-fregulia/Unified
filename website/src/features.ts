@@ -1,30 +1,36 @@
 import type { Localized } from './model';
 
-type FeatureCopy = { name: string; summary: string; usage: string };
+type FeatureCopy = { name: string; summary: string; usage: string; limits?: string };
+type Extra = Pick<Feature, 'server' | 'experimental'>;
 export type Feature = {
   id: string;
   group: 'qol' | 'optimizations';
   source: string;
+  /** What Unified Server changes: 'multiplayer' needs it on servers, 'details' gets more information from it. */
+  server?: 'multiplayer' | 'details';
+  experimental?: true;
   copy: Localized<FeatureCopy>;
 };
 
 const qol = 'docs/qol/specifications/';
 const opt = 'docs/optimizations/specifications/';
 
-function feature(id: string, spec: string, en: FeatureCopy, pt: FeatureCopy): Feature {
-  return { id, group: spec.startsWith(opt) ? 'optimizations' : 'qol', source: spec, copy: { 'en-US': en, 'pt-BR': pt } };
+function feature(id: string, spec: string, en: FeatureCopy, pt: FeatureCopy, extra: Extra = {}): Feature {
+  return { id, ...extra, group: spec.startsWith(opt) ? 'optimizations' : 'qol', source: spec, copy: { 'en-US': en, 'pt-BR': pt } };
 }
 
 export const features = [
   feature('target_info', qol + 'target-info-v1.md', {
     name: 'Target Info',
     summary: 'Inspect the block or entity under your crosshair.',
-    usage: 'Aim at a block or entity with the overlay enabled. Ordinary details come from the client: villager profession and level, horse speed (blocks per second) and jump height (blocks), llama strength, armor, baby mobs, zombie villagers being cured, lectern and jukebox contents; the Entity details setting hides the entity rows. Authoritative placed Shulker Box summaries, exact trial spawner cooldowns, the owners of horses and other tamed animals the client cannot name, furnace, brewing, beehive, comparator and lectern progress, and mob timers (growing up, breeding, love, curing, eggs and scutes, villager restocks) depend on an available companion and its policy.',
+    usage: 'Aim at a block or entity with the overlay enabled. Ordinary details come from the client: villager profession and level, horse speed (blocks per second) and jump height (blocks), llama strength, armor, baby mobs, zombie villagers being cured, lectern and jukebox contents; the Entity details setting hides the entity rows. Authoritative placed Shulker Box summaries, exact trial spawner cooldowns, the owners of horses and other tamed animals the client cannot name, furnace, brewing, beehive, comparator and lectern progress, and mob timers (growing up, breeding, love, curing, eggs and scutes, villager restocks) need a server with Unified Server that offers them.',
+    limits: 'On Paper before 1.21.4 the exact trial spawner cooldown is not available, because Paper does not offer it to plugins.',
   }, {
     name: 'Informações do Alvo',
     summary: 'Inspecione o bloco ou a entidade na mira.',
-    usage: 'Aponte para um bloco ou uma entidade com o painel ativado. Os detalhes comuns vêm do cliente: profissão e nível de aldeões, velocidade (blocos por segundo) e altura de salto (blocos) de cavalos, força de lhamas, armadura, filhotes, aldeões zumbis em cura, e se atris e toca-discos têm algo; a opção Detalhes da entidade oculta as linhas de entidades. O resumo de caixas de shulker colocadas, o tempo exato de recarga de geradores de desafio, o dono de cavalos e outros animais domesticados que o cliente não sabe identificar e o progresso de fornalhas, suportes de poções, colmeias, comparadores e atris e os temporizadores de criaturas (crescimento, procriação, paixão, cura, ovos e escamas, reabastecimentos de aldeões) dependem da disponibilidade e da política do módulo do servidor.',
-  }),
+    usage: 'Aponte para um bloco ou uma entidade com o painel ativado. Os detalhes comuns vêm do cliente: profissão e nível de aldeões, velocidade (blocos por segundo) e altura de salto (blocos) de cavalos, força de lhamas, armadura, filhotes, aldeões zumbis em cura, e se atris e toca-discos têm algo; a opção Detalhes da entidade oculta as linhas de entidades. O resumo de caixas de shulker colocadas, o tempo exato de recarga de geradores do desafio, o dono de cavalos e outros animais domesticados que o cliente não sabe identificar e o progresso de fornalhas, suportes de poções, colmeias, comparadores e atris e os temporizadores de criaturas (crescimento, procriação, paixão, cura, ovos e escamas, reabastecimentos de aldeões) dependem de um servidor com o Unified Server que os ofereça.',
+    limits: 'No Paper antes da 1.21.4, a recarga exata dos geradores do desafio não está disponível, porque o Paper não a oferece a plugins.',
+  }, { server: 'details' }),
   feature('food_hud', qol + 'food-hud-v1.md', {
     name: 'Food HUD',
     summary: 'See hunger and saturation information before you eat.',
@@ -71,17 +77,19 @@ export const features = [
   }),
   feature('shulker_access', qol + 'shulker-access-v1.md', {
     name: 'Shulker Access', summary: 'Use a Shulker Box without placing it, while it stays in your inventory or in an open container.',
-    usage: 'Point at a box item: Alt + wheel selects an item, Alt + click takes it, and a middle-click opens a floating panel for boxes in your inventory. Every change is made and checked by the server. It works in singleplayer for the world’s owner, and on Fabric or qualified Paper servers whose administrators turn it on in Unified Server. Dropping items straight from a box is not available. Storage changed by some mods, such as Lithium after a hopper touched the container, stays read-only.',
+    limits: 'It does not work yet on Fabric before Minecraft 26.1: every container is refused there, and no item is moved or lost. On Paper it works only on 26.3 builds 273, 277 and 278. Multiplayer with NeoForge or Forge is not fully tested yet. Dropping items straight from a box is not available. Storage changed by some mods, such as Lithium after a hopper touched the container, stays read-only.',
+    usage: 'Point at a box item: Alt + wheel selects an item, Alt + click takes it, and a middle-click opens a floating panel for boxes in your inventory. Every change is made and checked by the server. It works in singleplayer for the world’s owner, and on servers whose administrators turn it on in Unified Server.',
   }, {
     name: 'Acesso à Caixa de Shulker', summary: 'Use uma caixa de shulker sem colocá-la no chão, no seu inventário ou em um recipiente aberto.',
-    usage: 'Aponte para o item da caixa: Alt + roda seleciona um item, Alt + clique o pega e o clique do meio abre um painel flutuante para caixas do seu inventário. Cada mudança é feita e conferida pelo servidor. Funciona no modo um jogador para o dono do mundo e em servidores Fabric ou Paper qualificados cujos administradores ativem o recurso no Unified Server. Não é possível largar itens direto de uma caixa. Armazenamentos alterados por alguns mods, como o Lithium depois que um funil toca o recipiente, ficam somente para leitura.',
-  }),
+    limits: 'Ainda não funciona no Fabric antes do Minecraft 26.1: todos os recipientes são recusados, e nenhum item é movido ou perdido. No Paper, funciona apenas nas builds 273, 277 e 278 da 26.3. O multijogador com NeoForge ou Forge ainda não foi totalmente testado. Não é possível largar itens direto de uma caixa. Armazenamentos alterados por alguns mods, como o Lithium depois que um funil toca o recipiente, ficam somente para leitura.',
+    usage: 'Aponte para o item da caixa: Alt + roda seleciona um item, Alt + clique o pega e o clique do meio abre um painel flutuante para caixas do seu inventário. Cada mudança é feita e conferida pelo servidor. Funciona no modo um jogador para o dono do mundo e em servidores cujos administradores ativem o recurso no Unified Server.',
+  }, { server: 'multiplayer' }),
   feature('container_access', qol + 'container-access-v1.md', {
     name: 'Container Access', summary: 'Open a chest by clicking the sign or item frame attached to it.',
     usage: 'Right-click a sign or item frame attached to a chest, barrel, Ender Chest or Shulker Box to open the container. Sneak and right-click to edit the sign or turn the framed item. Dyes, ink and honeycomb still work on signs. The server decides what you may open. On servers with sign shops, sneak to use the sign or turn off wall signs in the settings. The idea comes from the ClickThrough mod.',
   }, {
     name: 'Acesso a Recipientes', summary: 'Abra um baú clicando na placa ou moldura presa a ele.',
-    usage: 'Clique com o botão direito em uma placa ou moldura presa a um baú, barril, baú do End ou caixa de shulker para abrir o recipiente. Agache e clique para editar a placa ou girar o item da moldura. Corantes, bolsas de tinta e favos continuam funcionando nas placas. O servidor decide o que você pode abrir. Em servidores com lojas em placas, agache para usar a placa ou desative as placas de parede nas configurações. A ideia vem do mod ClickThrough.',
+    usage: 'Clique com o botão direito em uma placa ou moldura presa a um baú, barril, baú de Ender ou caixa de shulker para abrir o recipiente. Agache e clique para editar a placa ou girar o item da moldura. Corantes, bolsas de tinta e favos continuam funcionando nas placas. O servidor decide o que você pode abrir. Em servidores com lojas em placas, agache para usar a placa ou desative as placas de parede nas configurações. A ideia vem do mod ClickThrough.',
   }),
   feature('light_overlay', qol + 'light-overlay-v1.md', {
     name: 'Light Overlay', summary: 'See light levels as numbers on the surfaces around you.',
@@ -91,12 +99,14 @@ export const features = [
     usage: 'Escolha uma tecla para Níveis de Luz nos Controles ou no Mapa do teclado (ela começa sem tecla) e pressione-a para mostrar ou ocultar os números. A luz de blocos é amarela e aparece por padrão; a luz do céu é azul e opcional. Você pode mudar o alcance. Um contorno opcional marca superfícies escuras onde monstros talvez possam surgir: é uma estimativa, porque o servidor também aplica as próprias regras.',
   }),
   feature('inventory_tabs', qol + 'inventory-tabs-v1.md', {
-    name: 'Inventory Tabs', summary: 'Experimental: switch between an open container and the Shulker Boxes stored in it.',
+    name: 'Inventory Tabs', summary: 'Switch between an open container and the Shulker Boxes stored in it.',
+    limits: 'It has the limits of Shulker Access, so it does not work yet on Fabric before Minecraft 26.1.',
     usage: 'Turn on Enable experimental features on the Unified Settings home page. Open a chest, barrel or Ender Chest that holds Shulker Boxes: the first tab is the container and the others are its boxes. Selecting a box shows its contents in place of the container’s grid. Escape or the first tab returns to the container. Tabs appear only where Shulker Access is available.',
   }, {
-    name: 'Abas de Inventário', summary: 'Experimental: alterne entre o recipiente aberto e as caixas de shulker guardadas nele.',
-    usage: 'Ative Habilitar funcionalidades experimentais na página inicial das configurações do Unified. Abra um baú, barril ou baú do End que contenha caixas de shulker: a primeira aba é o recipiente e as outras são as caixas. Selecionar uma caixa mostra o conteúdo dela no lugar da grade do recipiente. Esc ou a primeira aba volta ao recipiente. As abas aparecem só onde o Acesso à Caixa de Shulker está disponível.',
-  }),
+    name: 'Abas de Inventário', summary: 'Alterne entre o recipiente aberto e as caixas de shulker guardadas nele.',
+    limits: 'Tem os mesmos limites do Acesso à Caixa de Shulker. Por isso, ainda não funciona no Fabric antes do Minecraft 26.1.',
+    usage: 'Ative Habilitar funcionalidades experimentais na página inicial das configurações do Unified. Abra um baú, barril ou baú de Ender que contenha caixas de shulker: a primeira aba é o recipiente e as outras são as caixas. Selecionar uma caixa mostra o conteúdo dela no lugar da grade do recipiente. Esc ou a primeira aba volta ao recipiente. As abas aparecem só onde o Acesso à Caixa de Shulker está disponível.',
+  }, { server: 'multiplayer', experimental: true }),
   feature('mouse_tweaks', qol + 'mouse-tweaks-v1.md', {
     name: 'Inventory Mouse Tweaks', summary: 'Move stacks using drag and scroll gestures.',
     usage: 'Use supported gestures in inventory screens. Transfers use vanilla clicks and follow server authority.',
@@ -120,10 +130,10 @@ export const features = [
   }),
   feature('enhanced_debug', qol + 'enhanced-debug-v1.md', {
     name: 'Enhanced Debug', summary: 'Color the F3 debug screen and add Unified debug metrics.',
-    usage: 'Press F3 + F6 and click the swatch beside an entry to pick its color. Configure Unified debug metrics, such as the mobs in the targeted block and the Food HUD food and saturation line, in the Enhanced Statistics settings. In multiplayer, counts include only entities the client tracks.',
+    usage: 'Press F3 + F6 and click the swatch beside an entry to pick its color. Before Minecraft 1.21.9 that screen does not exist, so the colors are in Unified Settings. Configure Unified debug metrics, such as the mobs in the targeted block and the Food HUD food and saturation line, in the Enhanced Statistics settings. In multiplayer, counts include only entities the client tracks.',
   }, {
     name: 'Depuração Avançada', summary: 'Personalize as cores da tela de depuração (F3) e adicione métricas de depuração do Unified.',
-    usage: 'Pressione F3 + F6 e clique na amostra ao lado de uma entrada para escolher sua cor. Configure as métricas de depuração do Unified, como as criaturas no bloco em foco e a fome e saturação do HUD de Comida, nos ajustes das Estatísticas Avançadas. No multijogador, as contagens incluem só as entidades que o cliente acompanha.',
+    usage: 'Pressione F3 + F6 e clique na amostra ao lado de uma entrada para escolher sua cor. Antes do Minecraft 1.21.9 essa tela não existe, e as cores ficam nas configurações do Unified. Configure as métricas de depuração do Unified, como as criaturas no bloco em foco e a fome e saturação do HUD de Comida, nos ajustes das Estatísticas Avançadas. No multijogador, as contagens incluem só as entidades que o cliente acompanha.',
   }),
   feature('effect_hud', qol + 'effect-hud-v1.md', {
     name: 'Effect HUD', summary: 'Read effect duration and level on the vanilla status panels.',
@@ -148,10 +158,12 @@ export const features = [
   }),
   feature('unified_search', qol + 'unified-search-v1.md', {
     name: 'Unified Search', summary: 'Find items by localized names, English names and aliases.',
-    usage: 'Use the creative inventory or recipe book search. Typo tolerance is a fallback when strict matching finds nothing. The same matching applies in JEI and REI when they are installed.',
+    usage: 'Use the creative inventory or recipe book search. Typo tolerance is a fallback when strict matching finds nothing. The same matching applies inside JEI and REI where the integration is available.',
+    limits: 'Inside JEI it works on Minecraft 1.21.1, 1.21.11 and 26.1.2 or later; on Forge, on 1.21.1 only. Inside REI it works on Fabric and NeoForge, except on NeoForge 26.2 or later: Unified stays out of REI there because of a fault in REI. EMI keeps its own search.',
   }, {
     name: 'Busca Unificada', summary: 'Encontre itens pelo nome localizado, pelo nome em inglês e por apelidos.',
-    usage: 'Use a busca do inventário criativo ou do livro de receitas. A tolerância a erros de digitação entra quando a busca estrita não encontra resultados. A mesma busca vale no JEI e no REI quando estão instalados.',
+    usage: 'Use a busca do inventário criativo ou do livro de receitas. A tolerância a erros de digitação entra quando a busca estrita não encontra resultados. A mesma busca vale dentro do JEI e do REI onde a integração está disponível.',
+    limits: 'No JEI, funciona no Minecraft 1.21.1, no 1.21.11 e a partir do 26.1.2; no Forge, só no 1.21.1. No REI, funciona no Fabric e no NeoForge, exceto no NeoForge a partir da 26.2: ali o Unified fica fora do REI por causa de uma falha do REI. O EMI mantém a própria busca.',
   }),
   feature('fast_ip_ping', opt + 'fast-ip-ping-v1.md', {
     name: 'Fast IP Ping', summary: 'Skip reverse DNS for server-list pings to non-public literal IPs.',

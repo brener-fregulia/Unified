@@ -55,6 +55,7 @@ a { color: var(--accent); text-underline-offset: .22em; }
 a:focus-visible, select:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { line-height: 1.13; text-wrap: balance; }
+[id] { scroll-margin-top: 20px; }
 h1 { font-size: clamp(2.5rem, 6vw, 4.6rem); letter-spacing: -.065em; }
 h2 { font-size: clamp(1.48rem, 3vw, 2.25rem); letter-spacing: -.035em; }
 h3 { font-size: 1.18rem; letter-spacing: -.02em; }
@@ -106,6 +107,15 @@ code { overflow-wrap: anywhere; }
 .card:hover h2, .card:hover h3 { text-decoration: underline; text-underline-offset: .18em; }
 .card h2 { font-size: 1.38rem; }
 .card p { margin-top: 9px; color: var(--muted); font-size: .96rem; }
+.tag { display: inline-block; margin: 9px 6px 0 0; padding: 2px 8px; border: 1px solid var(--edge); border-radius: 6px; background: var(--soft); color: var(--muted); font-size: .78rem; }
+.more { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.on-page { display: flex; flex-wrap: wrap; gap: 8px 20px; padding-block: 12px; border-block: 1px solid var(--edge); font-size: .94rem; }
+table { width: 100%; margin-top: 18px; border-collapse: collapse; font-size: .92rem; font-variant-numeric: tabular-nums; }
+caption { padding-bottom: 8px; color: var(--muted); font-size: .86rem; text-align: start; }
+th, td { padding: 7px 10px; border-bottom: 1px solid var(--edge); text-align: start; }
+thead th { border-bottom-width: 2px; }
+td.beta { background: var(--soft); font-weight: 650; }
+td.none { color: var(--muted); }
 .arrow { position: absolute; right: 11px; bottom: 7px; color: var(--accent); font-size: 1rem; }
 .project-icon { display: grid; width: 40px; height: 40px; place-items: center; background: var(--soft); color: var(--accent); border-radius: 8px; font-size: 1.35rem; margin-bottom: 18px; }
 .page { padding: 44px 0 76px; }
@@ -149,4 +159,6 @@ code { overflow-wrap: anywhere; }
   .cards { grid-template-columns: 1fr; }
   .collection { padding-top: 32px; }
   .page { padding-top: 30px; }
+  table { font-size: .82rem; }
+  th, td { padding: 7px 4px; }
 }

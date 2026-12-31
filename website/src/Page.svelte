@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { limitations, platforms, targets } from './compat';
   import { articles, evidenceLabels, type Article } from './engineering';
   import { features, type Feature } from './features';
   import { messages, sections, type Section } from './messages';
@@ -11,7 +12,8 @@
   const title = $derived(missing ? t.missing : feature?.copy[locale].name ?? article?.copy[locale].title ?? (section ? t.nav[section] : ''));
   const logo = base + 'brand/unified.svg';
   const highlight = ['target_info', 'unified_search', 'fast_quit'];
-  const projectTargets = $derived([t.clientTarget, t.serverTarget]);
+  const cellText = $derived({ build: t.cellBuild, beta: t.cellBeta });
+  const serverText = $derived({ multiplayer: t.needsServer, details: t.betterWithServer });
 </script>
 
 <svelte:head>
@@ -56,7 +58,7 @@
           <h1>{t.tagline}</h1>
           <p class="lede">{t.pitch}</p>
           <div class="actions">
-            <a class="button primary" href={route(locale, 'features')}>{t.explore}<span aria-hidden="true">↗</span></a>
+            <a class="button primary" href={route(locale, 'features')}>{t.explore}<span aria-hidden="true">→</span></a>
             <a class="button secondary" href={repository}>{t.source}<span aria-hidden="true">↗</span></a>
           </div>
         </div>
@@ -75,11 +77,13 @@
           <a class="card project" href={route(locale, index === 2 ? 'docs' : 'features') + (index === 2 ? '#companion' : index === 1 ? '#optimizations' : '#qol')}>
             <span class="project-icon" aria-hidden="true">{['◇', '↯', '▤'][index]}</span>
             <h3>{product}</h3>
+            <span class="tag">{t.productTags[index]}</span>
             <p>{t.productCopy[index]}</p>
-            <span class="arrow" aria-hidden="true">↗</span>
+            <span class="arrow" aria-hidden="true">→</span>
           </a>
         {/each}
       </div>
+      <p class="more"><a href={route(locale, 'docs') + '#choose'}>{t.choose} →</a> <a href={route(locale, 'downloads') + '#compatibility'}>{t.seeCompatibility} →</a></p>
     </section>
     <section class="shell collection highlights">
       <h2>{t.nav.features}</h2>
@@ -88,14 +92,14 @@
           <a class="card" href={route(locale, 'features/' + item.id)}>
             <h3>{item.copy[locale].name}</h3>
             <p>{item.copy[locale].summary}</p>
-            <span class="arrow" aria-hidden="true">↗</span>
+            <span class="arrow" aria-hidden="true">→</span>
           </a>
         {/each}
       </div>
     </section>
   {:else}
     <div class="shell page">
-      <nav class="breadcrumbs" aria-label={t.home}>
+      <nav class="breadcrumbs" aria-label={t.breadcrumb}>
         <a href={route(locale)}>{t.home}</a>
         {#if section && (feature || article)}<span aria-hidden="true">/</span><a href={route(locale, section)}>{t.nav[section]}</a>{/if}
       </nav>
@@ -106,10 +110,12 @@
       {:else if feature}
         {@const history = featureChanges.filter(change => change.featureId === feature.id)}
         <p class="lede">{feature.copy[locale].summary}</p>
-        <div class="feature-meta"><span>{t.products[feature.group === 'qol' ? 0 : 1]}</span><code>{feature.id}</code><span>{t.status}</span></div>
+        <div class="feature-meta"><span>{t.products[feature.group === 'qol' ? 0 : 1]}</span><span>{feature.server ? serverText[feature.server] : t.clientOnly}</span>{#if feature.experimental}<span>{t.experimental}</span>{/if}<span>{t.status}</span><code>{feature.id}</code></div>
         <section class="prose">
           <h2>{t.usage}</h2>
           <p>{feature.copy[locale].usage}</p>
+          {#if feature.copy[locale].limits}<h2>{t.limits}</h2><p>{feature.copy[locale].limits}</p>{/if}
+          <p><a href={route(locale, 'downloads') + '#compatibility'}>{t.seeCompatibility} →</a></p>
           <p><a href={source(feature.source)}>{t.spec} ↗</a></p>
           <h2>{t.history}</h2>
           {#if history.length}
@@ -138,14 +144,18 @@
         </section>
       {:else if section === 'features'}
         <p class="lede">{t.featureIntro}</p>
+        <nav class="on-page" aria-label={t.onPage}><a href="#qol">{t.products[0]}</a><a href="#optimizations">{t.products[1]}</a></nav>
         {#each ['qol', 'optimizations'] as group, index}
           <section class="collection" id={group}>
             <h2>{t.products[index]}</h2>
             <div class="cards">
               {#each features.filter(item => item.group === group) as item}
                 <a class="card" href={route(locale, 'features/' + item.id)}>
-                  <h3>{item.copy[locale].name}</h3><p>{item.copy[locale].summary}</p>
-                  <span class="arrow" aria-hidden="true">↗</span>
+                  <h3>{item.copy[locale].name}</h3>
+                  {#if item.experimental}<span class="tag">{t.experimental}</span>{/if}
+                  {#if item.server}<span class="tag">{serverText[item.server]}</span>{/if}
+                  <p>{item.copy[locale].summary}</p>
+                  <span class="arrow" aria-hidden="true">→</span>
                 </a>
               {/each}
             </div>
@@ -153,10 +163,14 @@
         {/each}
       {:else if section === 'docs'}
         <p class="lede">{t.docsIntro}</p>
+        <nav class="on-page" aria-label={t.onPage}><a href="#choose">{t.choose}</a><a href="#install">{t.install}</a><a href="#configure">{t.configure}</a><a href="#companion">{t.products[2]}</a></nav>
         <div class="prose">
-          <h2>{t.install}</h2><p>{t.installCopy}</p><p><a href={route(locale, 'downloads')}>{t.nav.downloads} →</a></p>
-          <h2>{t.configure}</h2><p>{t.configureCopy}</p><p><a href={route(locale, 'features')}>{t.nav.features} →</a></p>
-          <h2 id="companion">{t.products[2]}</h2><p>{t.companionCopy}</p>
+          <h2 id="choose">{t.choose}</h2>
+          {#each t.chooseCopy as [name, copy]}<h3>{name}</h3><p>{copy}</p>{/each}
+          <h2 id="install">{t.install}</h2><p>{t.installCopy}</p><p><a href={route(locale, 'downloads') + '#compatibility'}>{t.seeCompatibility} →</a></p>
+          <h2 id="configure">{t.configure}</h2><p>{t.configureCopy}</p><p><a href={route(locale, 'features')}>{t.nav.features} →</a></p>
+          <h2 id="companion">{t.products[2]}</h2>
+          {#each t.companionCopy as paragraph}<p>{paragraph}</p>{/each}
           <p><a href={source('docs/specifications/unified-server-administration-v1.md')}>{t.spec} ↗</a></p>
           <p><a href={source('ROADMAP.md')}>{t.roadmap} ↗</a> · <a href={source('docs/development/release-plan.md')}>{t.releasePlan} ↗</a></p>
         </div>
@@ -167,18 +181,31 @@
             <a class="card" href={route(locale, 'engineering/' + item.id)}>
               <span class="evidence">{evidenceLabels[item.evidence[0]][locale]}</span>
               <h2>{item.copy[locale].title}</h2><p>{item.copy[locale].summary}</p>
-              <span class="arrow" aria-hidden="true">↗</span>
+              <span class="arrow" aria-hidden="true">→</span>
             </a>
           {/each}
         </div>
         <p><a href={source('docs/engineering/README.md')}>{t.sources} ↗</a></p>
       {:else if section === 'downloads'}
         <p class="lede">{t.downloadsIntro}</p>
+        <nav class="on-page" aria-label={t.onPage}><a href="#compatibility">{t.compatibility}</a><a href="#files">{t.files}</a><a href="#limitations">{t.knownLimits}</a></nav>
         <div class="prose">
-          <h2>{t.compatibility}</h2>
-          {#each projectTargets as target, index}
-            <h3>{index === 0 ? 'Unified Client' : 'Unified Server'}</h3><p>{target}</p>
-          {/each}
+          <h2 id="compatibility">{t.compatibility}</h2><p>{t.compatibilityIntro}</p>
+          <table>
+            <caption>{t.tableCaption}</caption>
+            <thead><tr><th scope="col">{t.gameVersion}</th>{#each platforms as platform}<th scope="col">{platform}</th>{/each}</tr></thead>
+            <tbody>
+              {#each targets as target}
+                <tr><th scope="row">{target.minecraft}</th>{#each target.cells as cell}<td class={cell ?? 'none'}>{cell ? cellText[cell] : t.cellNone}</td>{/each}</tr>
+              {/each}
+            </tbody>
+          </table>
+          <p>{t.legend}</p>
+          <h2 id="files">{t.files}</h2>
+          <h3>Unified Client</h3><p>{t.clientFiles}</p>
+          <h3>Unified Server</h3><p>{t.serverFiles}</p>
+          <h2 id="limitations">{t.knownLimits}</h2>
+          {#each limitations[locale] as limit}<h3>{limit.title}</h3><p>{limit.text}</p>{/each}
           <p><a href={route(locale, 'changelog')}>{t.nav.changelog} →</a></p>
         </div>
       {:else if section === 'changelog'}
@@ -211,7 +238,7 @@
 <footer class="site-footer">
   <div class="shell footer-inner">
     <div><strong>Unified</strong><p>{t.footer}</p></div>
-    <nav aria-label={t.overview}>
+    <nav aria-label={t.footerNav}>
       <a href={route(locale, 'changelog')}>{t.nav.changelog}</a>
       <a href={route(locale, 'credits')}>{t.nav.credits}</a>
       <a href={repository}>{t.source} ↗</a>

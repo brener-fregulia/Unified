@@ -73,3 +73,23 @@ test('download and changelog pages represent the pre-release state', () => {
   assert.ok(![...output.keys()].some(path => path.includes('inventory_sort')));
   assert.ok(!readdirSync('dist').some(name => name.endsWith('.jar')));
 });
+
+test('the compatibility table agrees with the qualification ledger', () => {
+  const ledger = JSON.parse(readFileSync('../docs/development/qualification-ledger.json', 'utf8'));
+  const loaders = ['fabric', 'neoforge', 'forge', 'paper'];
+  const built = new Set(ledger.entries.filter(entry => entry.state === 'BUILD_VERIFIED')
+    .map(entry => `${entry.minecraft} ${entry.loader}`));
+  const note = ledger.notes.join(' ').split('Q-BETA')[0];
+  const beta = new Set([...note.matchAll(/([\d.]+) \([\d.]+-beta\)/g)].map(match => match[1]));
+  assert.equal(beta.size, 8);
+  for (const locale of locales) {
+    const html = output.get(locale + '/downloads/index.html');
+    const rows = [...html.matchAll(/<th scope="row">([\d.]+)<\/th>(.*?)<\/tr>/gs)];
+    assert.deepEqual(new Set(rows.map(match => match[1])), new Set([...built].map(key => key.split(' ')[0])));
+    for (const [, minecraft, cells] of rows) {
+      const states = [...cells.matchAll(/<td class="(\w+)"/g)].map(match => match[1]);
+      assert.deepEqual(states, loaders.map(loader => !built.has(`${minecraft} ${loader}`) ? 'none'
+        : loader === 'neoforge' && beta.has(minecraft) ? 'beta' : 'build'), `${locale} ${minecraft}`);
+    }
+  }
+});
