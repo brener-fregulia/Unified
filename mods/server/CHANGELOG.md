@@ -11,6 +11,11 @@ released yet.
 
 ## [Unreleased]
 
+### Known limitations
+
+- **Shulker Access on Fabric servers before Minecraft 26.1** refuses every storage. Nothing is moved or lost, and everything else
+  of the companion works (BL-SA1, open).
+
 ### Added
 
 - Unified Server for NeoForge dedicated servers, in the same `unified-server-<version>.jar`: the same configuration,
@@ -20,9 +25,10 @@ released yet.
   configuration, commands, permissions, limits and providers. Tested on a real dedicated server on 26.3 only. On Minecraft
   26.4 and 26.4.1 the operator level alone decides who may use `/unified`; Shulker Access still asks a permissions mod.
 - Builds for Minecraft 1.21.11 to 1.21 (Java 21), one file per loader; none for Forge on 1.21.2, which Forge has no
-  release for. Not yet tested on dedicated servers. Before 1.21.11 permissions follow the operator level only on Fabric.
+  release for. Tested on real dedicated Fabric servers of 1.21.1, 1.21.4, 1.21.8, 1.21.10 and 1.21.11, not yet on NeoForge or
+  Forge ones. Before 1.21.11 permissions follow the operator level only on Fabric.
 - Builds for Minecraft 26.4.1, 26.2, 26.1.2, 26.1.1 and 26.1. Each build now starts only on the exact Minecraft version
-  in its file name. Not yet tested on dedicated servers of these versions. On 26.1 and 26.1.1 permissions follow the
+  in its file name. Tested on real dedicated Fabric servers of 26.4.1, 26.2 and 26.1.2, not yet of 26.1.1 and 26.1. On 26.1 and 26.1.1 permissions follow the
   operator level only: their Fabric API has no permission module.
 - `updates.check` (default `false`, live): the dedicated server checks at most once a day whether a newer Unified
   Server exists for its exact Minecraft release, and writes the result to its log and `/unified status`. Nothing is

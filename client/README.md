@@ -9,11 +9,10 @@ exact Trial Spawner cooldowns to Target Info, and the client never needs it.
 | Item | Value |
 | --- | --- |
 | Mod id / display name | `unified_client` / **Unified** |
-| Artifact | `dist/unified-client-<version>.jar` (`./gradlew collectJars`) |
+| Artifact | `dist/unified-client-<version>.jar` on 26.x, one JAR per loader on 1.21.x (`./gradlew collectJars`, with `-Punified.mc=<version>` for another target than 26.3) |
 | Version | [`client/gradle.properties`](gradle.properties) (Q-R4: one client version; tags `client/v…`) |
-| Game / Java | Minecraft Java Edition 26.3, Java 25 |
-| Loader support today | **Fabric** (Fabric Loader and Fabric API; no Kotlin runtime since R2.4) |
-| NeoForge | **Not supported yet.** An interim adapter starts the settings workspace only, for development tests; it is not distributed (R4 brings the universal Fabric + NeoForge JAR) |
+| Game / Java | Minecraft Java Edition 1.21 to 26.4.1, one build for each release; Java 25 on 26.x, Java 21 on 1.21.x |
+| Loaders with a development build | **Fabric** (Fabric Loader and Fabric API; no Kotlin runtime since R2.4), **NeoForge** and **Forge**. No Forge release exists for 1.21.2; NeoForge has [only beta builds](../docs/discovery/mv0-compatibility.md#every-26x-target-by-platform-2026-12-25) for eight versions. What was tested where: [ledger](../docs/development/qualification-ledger.md) |
 | Languages | English, Brazilian Portuguese |
 
 > **Status:** early development; nothing has been released. Inventory Tabs is
@@ -29,10 +28,10 @@ Components are packages of one mod, not separate mods
 | --- | --- | --- |
 | `unified.client` | Bootstrap (`ClientBootstrap`, `ClientPlatform`, `ClientComponent`) and loader adapters | — |
 | `unified.settings` | Settings system: workspace, Home, search, experimental gate, key and Options button | — |
-| `unified.qol` | Unified: QoL | Food HUD, Chat Heads, Keyboard Map, Target Info, Sound Control, Shulker Preview, Zoom, Inventory Mouse Tweaks, Inventory Search, Inventory Tabs (experimental), Enhanced Statistics |
+| `unified.qol` | Unified: QoL | Food HUD, Chat Heads, Keyboard Map, Target Info, Sound Control, Shulker Preview, Zoom, Inventory Mouse Tweaks, Inventory Search, Unified Search, Shulker Access, Inventory Tabs (experimental), Enhanced Statistics, Enhanced Debug, Effect HUD, Armor HUD, Enhanced Item Tooltip, Light Overlay, Container Access |
 | `unified.optimizations` | Unified: Optimizations | Fast IP Ping, FastQuit |
 
-Languages: all code is Java 25: Optimizations (R2.1), QoL (R2.2) and
+Languages: all code is Java (25, or 21 for the 1.21.x targets): Optimizations (R2.1), QoL (R2.2) and
 Settings (R2.3). Since R2.4 the build applies no Kotlin compiler plugin and
 the client needs no Kotlin runtime (no Fabric Language Kotlin). Migrated code
 marks nullable types with JSpecify `@Nullable` (Q-R14; already on
@@ -52,7 +51,9 @@ first opens. When the client stops, components stop in reverse order.
 | --- | --- |
 | `:client:common` | Loader-independent code: `unified.client` (bootstrap) and `unified.settings`. Compiled alone against the client-only vanilla JAR, so a loader import fails the build. Tests: Settings and bootstrap. |
 | `:client:fabric` | The production JAR: compiles `common` together with the Fabric adapter (`unified.client.fabric`), QoL and Optimizations. QoL and Optimizations still call Fabric API directly; they move to `common` when R4 puts their hooks behind `ClientPlatform`. Development source sets: `devFixtures` (QoL fixtures and game tests), `gametest` (Optimizations game tests), `dnsprobe`. |
-| `:client:neoforge` | Interim NeoForge adapter (Settings only, mod id `unified_client`); development and test use only. |
+| `:client:neoforge` | The NeoForge adapter of the whole client (mod id `unified_client`). |
+| `:client:universal` | The JAR for Fabric and NeoForge on 26.x: the two adapters in one file (R4). |
+| `client/forge` | The Forge adapter, a separate Gradle build. |
 
 Previous histories: [QoL](history/qol-CHANGELOG.md),
 [Optimizations](history/optimizations-CHANGELOG.md),
@@ -127,5 +128,5 @@ your JARs. Going back to the old JARs also works: they read the same files.
 
 ## License
 
-Not yet selected. Until a license is added, no rights are granted to use,
-copy or redistribute this code.
+[Apache License 2.0](../LICENSE)
+([licensing](../docs/development/licensing.md)).

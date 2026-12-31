@@ -1,14 +1,15 @@
 # Project Unified
 
-Mods for Minecraft Java Edition **26.1 to 26.4.1**, developed in one repository: one
+Mods for Minecraft Java Edition **1.21 to 26.4.1**, developed in one repository: one
 client mod, **Unified** (Unified Client: quality-of-life features,
-optimizations and one settings workspace), and two **optional** server
-companions (one for Fabric servers, one for Paper servers). No client ever
-requires a server companion.
+optimizations and one settings workspace) for Fabric, NeoForge and Forge, and an
+**optional** server companion, **Unified Server**, for Fabric, NeoForge, Forge and
+Paper servers. No client ever requires the companion.
 
 > **Status:** pre-release. The client and both companions are
-> `<minecraft version>.0-alpha.1-SNAPSHOT`, one build for each of 26.1, 26.1.1, 26.1.2, 26.2, 26.3, 26.4 and 26.4.1 (the protocol library `0.1.0-SNAPSHOT`).
-> **Nothing has been released**, and several features still have pending
+> `<minecraft version>.0-alpha.1-SNAPSHOT`, one build for each of the 19 Minecraft releases from 1.21 to 26.4.1 (the protocol library `0.1.0-SNAPSHOT`).
+> **Nothing has been released.** These are development targets: a build is not a support claim, and what was tested on each
+> version is in the [qualification ledger](docs/development/qualification-ledger.md). Several features still have pending
 > manual QA ([backlog](docs/qa/pending-manual-tests.md)). The path to the
 > first official release is in the **[roadmap](ROADMAP.md)** and the
 > [release plan](docs/development/release-plan.md); public changes will be
@@ -21,18 +22,18 @@ requires a server companion.
 
 | Module | Who installs it | Where | What it does | State |
 | --- | --- | --- | --- | --- |
-| **Unified** — Unified Client (`client/`, mod id `unified_client`) | Players | Client `mods/` folder (Fabric) | One JAR with two components and the settings workspace (R1, 2026-12-08; [client README](client/README.md)). **Unified: QoL** (package `unified.qol`): quality-of-life features: Food HUD, Chat Heads, Keyboard Map, Target Info, Sound Control, Shulker Preview, Zoom, Inventory Mouse Tweaks, Inventory Search, Unified Search (creative and recipe-book search, implemented US2, manual QA pending), Enhanced Statistics, Enhanced Debug, Light Overlay, Container Access and Inventory Tabs (**experimental**, see below). **Unified: Optimizations** (`unified.optimizations`): Fast IP Ping, FastQuit. **Settings** (`unified.settings`): the **Unified Settings** workspace (`U` key, or **Options → Unified Settings…**) and the global "Enable experimental features" switch | QoL: manual QA partly pending ([catalog](docs/qol/product/feature-catalog.md)); Optimizations: 2 features ([catalog](docs/optimizations/README.md)). Fabric only; NeoForge comes with R4 |
+| **Unified** — Unified Client (`client/`, mod id `unified_client`) | Players | Client `mods/` folder (Fabric, NeoForge or Forge) | One mod with two components and the settings workspace (R1, 2026-12-08; [client README](client/README.md)). **Unified: QoL** (package `unified.qol`): quality-of-life features: Food HUD, Chat Heads, Keyboard Map, Target Info, Sound Control, Shulker Preview, Zoom, Inventory Mouse Tweaks, Inventory Search, Unified Search (creative and recipe-book search, implemented US2, manual QA pending), Enhanced Statistics, Enhanced Debug, Light Overlay, Container Access and Inventory Tabs (**experimental**, see below). **Unified: Optimizations** (`unified.optimizations`): Fast IP Ping, FastQuit. **Settings** (`unified.settings`): the **Unified Settings** workspace (`U` key, or **Options → Unified Settings…**) and the global "Enable experimental features" switch | QoL: manual QA partly pending ([catalog](docs/qol/product/feature-catalog.md)); Optimizations: 2 features ([catalog](docs/optimizations/README.md)). On 26.x one JAR serves Fabric and NeoForge and a second one Forge; on 1.21.x there is one JAR per loader. Forge has no release for 1.21.2, and NeoForge has [only beta builds](docs/discovery/mv0-compatibility.md#every-26x-target-by-platform-2026-12-25) for eight versions |
 | **Unified Protocol (Library)** (`libs/protocol`) | Nobody directly | Nested in the client and Unified Server Fabric; bundled in Unified Server Paper | Plain-Java wire contract between the client and a server companion ([protocol V1](docs/specifications/unified-server-protocol-v1.md)) | Implemented; not a download |
 | **Unified Updates (Library)** (`libs/updates`) | Nobody directly | Nested or bundled like the protocol | Verifies signed release manifests for the opt-in update check; downloads and installs nothing | Implemented; works once a release ships a signing key |
-| **Unified Server Fabric** (`mods/server`, `unified_server`) | Server administrators (optional) | Fabric server `mods/` folder, or a singleplayer client profile | Answers Target Info questions a vanilla client cannot see (cooldowns, owners, progress, timers), offers remote administration and can allow Shulker Access | Implemented, **pre-release**; tested over real TCP on dedicated Fabric 26.3 and 26.4 |
-| **Unified Server Paper** (`plugins/paper`, plugin `UnifiedServer`) | Server administrators (optional) | Paper server `plugins/` folder | Same protocol and providers as Unified Server Fabric; Shulker Access only on exactly qualified builds | Implemented, **pre-release**; tested over real TCP on Paper 26.3 builds 273 and 277. No stable Paper 26.4 exists yet |
+| **Unified Server Fabric** (`mods/server`, `unified_server`) | Server administrators (optional) | Fabric server `mods/` folder, or a singleplayer client profile | Answers Target Info questions a vanilla client cannot see (cooldowns, owners, progress, timers), offers remote administration and can allow Shulker Access | Implemented, **pre-release**; tested over real TCP on several versions ([ledger](docs/development/qualification-ledger.md)). Known defect: Shulker Access refuses every storage on installed Fabric games before 26.1 ([BL-SA1](docs/development/technical-backlog.md#a15-shulker-access-on-installed-fabric-games-before-261)); nothing is moved or lost |
+| **Unified Server for NeoForge and Forge** (`server/neoforge`, `server/forge`) | Server administrators (optional) | Server `mods/` folder | The same companion on dedicated NeoForge and Forge servers | Implemented, **pre-release**; a real dedicated server ran on 26.3 only |
+| **Unified Server Paper** (`plugins/paper`, plugin `UnifiedServer`) | Server administrators (optional) | Paper server `plugins/` folder | Same protocol and providers as Unified Server Fabric; Shulker Access only on exactly qualified builds | Implemented, **pre-release**, where a stable Paper build exists; tested over real TCP on 1.21.1, 1.21.4, 1.21.8, 1.21.10, 1.21.11, 26.1.2, 26.2 and 26.3. Shulker Access only on Paper 26.3 builds 273, 277 and 278 |
 | **Unified: Graphics** | — | — | Visual and rendering features: upscaling, and compatibility with Iris, Voxy and Distant Horizons rather than own LOD or shader-pack systems | Planned after the first release; not created ([discovery §15](docs/discovery/unified-graphics-rust-vulkan.md#15-revised-graphics-direction-2026-12-10-rm0)) |
 
 Until R1 the client was three modules (Unified: QoL `qol_unified`, Unified:
 Optimizations `unified_optimizations`, and the nested Unified Settings library
 `unified_settings`); [upgrading](client/README.md#upgrading-from-the-separate-unified-mods)
 keeps every preference. Development-only modules, never distributed:
-`client/neoforge` (interim NeoForge adapter, Settings only),
 `tests/settings-runtime` (Settings with the real client JAR),
 `tests/recipe-viewers` (JEI and REI acceptance, RV3),
 `tests/settings-neoforge-runtime` (Settings smoke test on NeoForge) and
@@ -62,24 +63,25 @@ shows only its client-side lines (for a Trial Spawner in cooldown:
 
 ### Players (client)
 
-Install in the client's `mods/` folder, the build for your exact Minecraft version (26.1 to 26.4.1), with Fabric
-Loader `0.20.1` or newer:
+There are no public downloads yet; this describes development builds. Install in the client's `mods/` folder the build for
+your exact Minecraft version and loader. NeoForge and Forge need nothing else. On Fabric, use Fabric Loader `0.20.1` or newer:
 
 | JAR | Required? |
 | --- | --- |
-| [Fabric API](https://modrinth.com/mod/fabric-api) (built against `0.166.2+26.3`) | Required |
-| `unified-client-<version>.jar` | The client: QoL features, optimizations and settings |
+| [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version (`0.166.2+26.3` on 26.3) | Required on Fabric |
+| `unified-client-<version>.jar` on 26.x (`-forge` for Forge); `-fabric`, `-neoforge` or `-forge` on 1.21.x | The client: QoL features, optimizations and settings |
 
 The client carries the protocol library inside its JAR. Remove any older
 `unified-qol-*`, `unified-optimizations-*` or `unified-settings-*` JAR: the
 game refuses to start next to them ([upgrading](client/README.md#upgrading-from-the-separate-unified-mods)).
-Java 25 is required by the game version. Fabric Language Kotlin is no longer
+Minecraft 26.x requires Java 25 and 1.21.x Java 21. Fabric Language Kotlin is no longer
 needed (since R2.4, Unified is Java only); keep it only if another mod needs it.
 
 ### Fabric server administrators (optional)
 
-The main download is one universal JAR, `unified-server-<version>.jar`, for
-Fabric and Paper; the platform-specific JARs below are fallbacks.
+On 26.x the main file is one universal JAR, `unified-server-<version>.jar`, for
+Fabric and NeoForge, and for Paper on 26.3, 26.2 and 26.1.2; the platform-specific JARs below are
+fallbacks. Forge has its own JAR (`-forge`). On 1.21.x every platform has its own JAR.
 
 Put `unified-server-<version>-fabric.jar` in the Fabric server's `mods/`
 folder, next to Fabric API (the companion needs its networking and
@@ -96,8 +98,8 @@ integrated server. It is never bundled into QoL.
 
 ### Paper server administrators (optional)
 
-Put `unified-server-<version>-paper.jar` in the Paper 26.3 server's
-`plugins/` folder (built against `paper-api 26.3.build.273-stable`). The
+Put the `unified-server-<version>-paper.jar` of the server's Minecraft version in its
+`plugins/` folder (the 26.3 one is built against `paper-api 26.3.build.273-stable`). The
 protocol library is inside it; no other plugin or library is needed. Its
 policy file is `plugins/UnifiedServer/config.json`. Read-only diagnostics:
 `/unified status`, `validate`, `stats`, `player <name>` (console or the
@@ -135,14 +137,16 @@ does not touch `dist/`.
 ### `dist/`
 
 After a root `./gradlew build` (or `collectJars`), `dist/` (ignored by Git)
-holds exactly the current production JARs; older versions are removed and
+holds exactly the current production JARs for Minecraft 26.3 (add `-Punified.mc=<version>` for another one, whose files go to
+`build/<version>/dist/`; on 1.21.x there is one JAR per loader or platform); older versions are removed and
 `verifyDist` checks the contents:
 
 ```text
 dist/
-├── unified-client-<version>.jar              client (Fabric): install
+├── unified-client-<version>.jar              client (Fabric and NeoForge): install
+├── forge/                                    client and server for Forge
 └── server/
-    ├── unified-server-<version>.jar          universal: Fabric mods/ or Paper plugins/
+    ├── unified-server-<version>.jar          universal: Fabric or NeoForge mods/, or Paper plugins/
     ├── unified-server-<version>-fabric.jar   Fabric only (fallback)
     └── unified-server-<version>-paper.jar    Paper only (fallback)
 ```
@@ -175,10 +179,9 @@ are consistent, and no platform or Kotlin runtime class is bundled.
 
 Tests that start a real dedicated Minecraft server need the Minecraft EULA
 accepted **by a person, by hand**, in their own disposable directory. No test
-or agent ever writes `eula.txt`. The Product Owner's fixtures cover Fabric and
-Paper 26.3 and Fabric 26.4, and the
-[acceptance runner](tests/acceptance/README.md) uses them over real TCP. NeoForge
-has no fixture yet, and the in-server Paper benchmark is suspended with every
+or agent ever writes `eula.txt`. The Product Owner's fixtures cover every Fabric and
+Paper target, and NeoForge and Forge on 26.3 only; the
+[acceptance runner](tests/acceptance/README.md) uses them over real TCP. The in-server Paper benchmark is suspended with every
 other benchmark campaign.
 
 Details: [server companion architecture §8.4, §11–§12](docs/architecture/unified-server-companion.md#84-running-the-dedicated-server-runtime-test).
