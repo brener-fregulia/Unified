@@ -122,6 +122,7 @@ Nothing listed here is implemented unless its row says so.
 | BL-SC9 | Bug (CI) | Server workflow: the "Server game tests" step ends in failure after about 30 minutes (run 50820350468, 2026-12-21) | Recorded by the PO 2026-12-22: **must be resolved before release** | **Done** 2026-12-22 (`6925132`; hosted run 51068875410 green) | [§A13](#a13-enhanced-debug-remaining-items) |
 | BL-MP1 | Bug (tests) | `AT3-FABRIC-MULTIPLAYER` cannot run on 1.21 and 1.21.1: Fabric's game-test module starts no in-process dedicated server there; the case answers BLOCKED | Found 2026-12-30 | Pending | [§A14](#a14-fastquit-and-fast-ip-ping-against-a-dedicated-server-before-1212) |
 | BL-SA1 | Bug | **Shulker Access refuses every storage on installed Fabric games of Minecraft 1.21 to 1.21.11** (nothing is moved or lost): it finds the game's fields by names that only development launches have there | Found 2026-12-30, confirmed on dedicated servers; not fixed | **Open, before REL1** | [§A15](#a15-shulker-access-on-installed-fabric-games-before-261) |
+| BL-TR1 | Translation | The Portuguese client texts call the Ender Chest "baú do End" and "baú do Ender", and the trial spawner "gerador de desafios"; Minecraft's own names are "Baú de Ender" and "Gerador do Desafio". The website uses Minecraft's names since 2026-12-31 | Found 2026-12-31 | Pending; changes the client JAR, so do it together with BL-SA1 | `assets/*/lang/pt_br.json` |
 
 ## A1. Inventory Tabs layout
 

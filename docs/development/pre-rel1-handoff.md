@@ -618,3 +618,22 @@ python3 tests/acceptance/runner.py --minecraft <version> --online --window-outpu
 **Waiting for the PO:** the NeoForge and Forge server fixtures ([list and command](../../tests/acceptance/README.md)); the
 [candidate plan](development-completion-audit-2026-12-29.md#6-qualification-of-one-candidate-approved-2026-12-31) (approved on 2026-12-31); a Windows
 machine with a GPU; the consolidated manual QA; BL-LIC1 and BL-LIC2.
+
+## Desktop session of 2026-12-31: maintenance
+
+A short session on documentation and the website, from `4392c23b`. No game was started and no product code changed. REL1 is not
+qualified, and its candidate qualification has not started.
+
+- **Approved by the PO:** the [candidate plan](development-completion-audit-2026-12-29.md#6-qualification-of-one-candidate-approved-2026-12-31),
+  with its operating rules. The repository holds no separate list of the "operational clarifications" the PO mentioned; the rules
+  recorded there come from the brief of 2026-12-30. The PO may add what is missing.
+- **Ledger:** JEI is recorded as not applicable on 26.1 and 26.1.1, as decided in MV2.3; `RV3-JEI` answers NOT_APPLICABLE there. The
+  introduction explains the old BLOCKED entries, BL-SA1 and BL-MP1.
+- **Website:** a table of Minecraft versions and loaders that a test compares with the ledger, known limitations, Unified Client
+  and Unified Server told apart, and a false statement about third-party code corrected.
+- **BL-SA1:** the [plan](technical-backlog.md#bl-sa1-plan) has the twelve fields with their names, what to repeat and the measured times. The
+  validation plan `bl-sa1` (39 tasks, none run) exists in the desktop's main checkout.
+
+**Next:** BL-SA1. Its approach is [Proposed] and needs the PO's approval, because it touches the class that moves items. Start with
+the build check of the names and the installed Fabric case, then the change, then `validation_plan.py run bl-sa1`. The order of the
+other work is unchanged ([above](#desktop-session-of-2026-12-30-qualification-continued)).
