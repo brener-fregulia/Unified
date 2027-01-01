@@ -11,8 +11,8 @@
   "**Fixtures.** Since 2026-12-30 every Fabric and Paper fixture exists. An older BLOCKED entry \"missing fixture fabric-…\" or",
   "\"paper-…\" therefore means *not run yet*; for NeoForge and Forge outside 26.3 the fixtures are still missing (PO).",
   "**Open defects and test gaps.** `SA3-TCP` fails on Fabric 1.21.10 and 1.21.11 because of BL-SA1, which concerns every installed",
-  "Fabric game before 26.1 ([backlog](technical-backlog.md#a15-shulker-access-on-installed-fabric-games-before-261)). Passes of",
-  "Shulker Access and Inventory Tabs on Fabric before 26.1 come from the development launch, which does not show it.",
+  "Fabric game before 26.1. The correction of 2027-01-01 (83640e71) is shown in single player only; no server ran with it ([backlog](technical-backlog.md#a15-shulker-access-on-installed-fabric-games-before-261)). Passes of",
+  "Shulker Access and Inventory Tabs from before that date on Fabric before 26.1 come from the development launch, which does not show it.",
   "`AT3-FABRIC-MULTIPLAYER` on 1.21 and 1.21.1 is a gap of the test, not a product failure: the case answers BLOCKED there since",
   "2026-12-30 (BL-MP1, [backlog](technical-backlog.md#a14-fastquit-and-fast-ip-ping-against-a-dedicated-server-before-1212))."
  ],
@@ -91,6 +91,24 @@
      "AT2-MOUSE"
     ]
    }
+  },
+  {
+   "minecraft": "1.21",
+   "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "2fa7b9d8e1e7",
+   "date": "2027-01-01 13:19",
+   "evidence": "installed Fabric game, settings.sh, 2027-01-01 (BL-SA1)",
+   "artifacts": {
+    "unified-client-1.21.0-alpha.1-SNAPSHOT-fabric.jar": "95ee683615b686dbfbc808a82e489d99bbd0ba7ac51ff6344b7ee92e82459797"
+   },
+   "results": {
+    "PASS": [
+     "installed Sa2Fabric",
+     "installed Sa3Storage"
+    ]
+   },
+   "note": "Single player, one JVM; no server."
   },
   {
    "minecraft": "1.21",
@@ -625,6 +643,24 @@
      "AT3-LAN"
     ]
    }
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "2fa7b9d8e1e7",
+   "date": "2027-01-01 13:19",
+   "evidence": "installed Fabric game, settings.sh, 2027-01-01 (BL-SA1)",
+   "artifacts": {
+    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "e1e9c7e52c07f9d283d45bc411ecaa1c99c35c72666496635f26075b8caed90d"
+   },
+   "results": {
+    "PASS": [
+     "installed Sa2Fabric",
+     "installed Sa3Storage"
+    ]
+   },
+   "note": "Single player, one JVM; no server."
   },
   {
    "minecraft": "1.21.1",
@@ -1464,6 +1500,24 @@
   {
    "minecraft": "1.21.2",
    "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "748e398df67d",
+   "date": "2027-01-01 13:19",
+   "evidence": "installed Fabric game, settings.sh, 2027-01-01 (BL-SA1)",
+   "artifacts": {
+    "unified-client-1.21.2.0-alpha.1-SNAPSHOT-fabric.jar": "f25f5019fa1e916d02464e59d765e3fe0eec565eb7ed412271a9ec07a03a0fdd"
+   },
+   "results": {
+    "PASS": [
+     "installed Sa2Fabric",
+     "installed Sa3Storage"
+    ]
+   },
+   "note": "Single player, one JVM; no server."
+  },
+  {
+   "minecraft": "1.21.2",
+   "loader": "fabric",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "d82c7ffcf958",
    "date": "2026-12-29 09:57",
@@ -1659,6 +1713,24 @@
      "ED-DEBUG"
     ]
    }
+  },
+  {
+   "minecraft": "1.21.3",
+   "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "748e398df67d",
+   "date": "2027-01-01 13:19",
+   "evidence": "installed Fabric game, settings.sh, 2027-01-01 (BL-SA1)",
+   "artifacts": {
+    "unified-client-1.21.3.0-alpha.1-SNAPSHOT-fabric.jar": "fe32dd3784e5bb381325f439590ca958b44e977ad9c93b5021a650bc445e2052"
+   },
+   "results": {
+    "PASS": [
+     "installed Sa2Fabric",
+     "installed Sa3Storage"
+    ]
+   },
+   "note": "Single player, one JVM; no server."
   },
   {
    "minecraft": "1.21.3",
@@ -2077,6 +2149,24 @@
      "AT3-LAN"
     ]
    }
+  },
+  {
+   "minecraft": "1.21.4",
+   "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "83640e712d72",
+   "date": "2027-01-01 13:19",
+   "evidence": "installed Fabric game, settings.sh, 2027-01-01 (BL-SA1)",
+   "artifacts": {
+    "unified-client-1.21.4.0-alpha.1-SNAPSHOT-fabric.jar": "1fbf4604320ecb93ccb1fe042f28fd4b486f2d848a45c6f6a2028346a10b902a"
+   },
+   "results": {
+    "PASS": [
+     "installed Sa2Fabric",
+     "installed Sa3Storage"
+    ]
+   },
+   "note": "Single player, one JVM; no server."
   },
   {
    "minecraft": "1.21.4",
@@ -2652,6 +2742,24 @@
   {
    "minecraft": "1.21.5",
    "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "83640e712d72",
+   "date": "2027-01-01 13:19",
+   "evidence": "installed Fabric game, settings.sh, 2027-01-01 (BL-SA1)",
+   "artifacts": {
+    "unified-client-1.21.5.0-alpha.1-SNAPSHOT-fabric.jar": "35d9f5cae5b439adfcf731108ca1baa9d07262959a6032adbadbbce61c34f78d"
+   },
+   "results": {
+    "PASS": [
+     "installed Sa2Fabric",
+     "installed Sa3Storage"
+    ]
+   },
+   "note": "Single player, one JVM; no server."
+  },
+  {
+   "minecraft": "1.21.5",
+   "loader": "fabric",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "0e61d05a983e",
    "date": "2026-12-29 09:54",
@@ -3039,6 +3147,24 @@
   {
    "minecraft": "1.21.6",
    "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "83640e712d72",
+   "date": "2027-01-01 13:19",
+   "evidence": "installed Fabric game, settings.sh, 2027-01-01 (BL-SA1)",
+   "artifacts": {
+    "unified-client-1.21.6.0-alpha.1-SNAPSHOT-fabric.jar": "1f7641ba2532882d01af774ac790de9112cfa34bb8670ba6e15e33c676b63d81"
+   },
+   "results": {
+    "PASS": [
+     "installed Sa2Fabric",
+     "installed Sa3Storage"
+    ]
+   },
+   "note": "Single player, one JVM; no server."
+  },
+  {
+   "minecraft": "1.21.6",
+   "loader": "fabric",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "0e61d05a983e",
    "date": "2026-12-29 09:54",
@@ -3321,6 +3447,24 @@
      "ED-DEBUG"
     ]
    }
+  },
+  {
+   "minecraft": "1.21.7",
+   "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "83640e712d72",
+   "date": "2027-01-01 13:19",
+   "evidence": "installed Fabric game, settings.sh, 2027-01-01 (BL-SA1)",
+   "artifacts": {
+    "unified-client-1.21.7.0-alpha.1-SNAPSHOT-fabric.jar": "9ac219020c43bd3833c1911f2f70163a84c1e5eeb6e23f4aaf015953831016c8"
+   },
+   "results": {
+    "PASS": [
+     "installed Sa2Fabric",
+     "installed Sa3Storage"
+    ]
+   },
+   "note": "Single player, one JVM; no server."
   },
   {
    "minecraft": "1.21.7",
@@ -3738,6 +3882,24 @@
      "AT3-LAN"
     ]
    }
+  },
+  {
+   "minecraft": "1.21.8",
+   "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "83640e712d72",
+   "date": "2027-01-01 13:19",
+   "evidence": "installed Fabric game, settings.sh, 2027-01-01 (BL-SA1)",
+   "artifacts": {
+    "unified-client-1.21.8.0-alpha.1-SNAPSHOT-fabric.jar": "32a3b3e79f4d78184540198e3c379ba787032ecd011b7e299d6df416cbb6a6f6"
+   },
+   "results": {
+    "PASS": [
+     "installed Sa2Fabric",
+     "installed Sa3Storage"
+    ]
+   },
+   "note": "Single player, one JVM; no server."
   },
   {
    "minecraft": "1.21.8",
@@ -4333,6 +4495,24 @@
   {
    "minecraft": "1.21.9",
    "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "83640e712d72",
+   "date": "2027-01-01 13:19",
+   "evidence": "installed Fabric game, settings.sh, 2027-01-01 (BL-SA1)",
+   "artifacts": {
+    "unified-client-1.21.9.0-alpha.1-SNAPSHOT-fabric.jar": "7e783320aca40e94bcb49f62d42e30239cef4fdc3f0847df30cfec00ab2fd847"
+   },
+   "results": {
+    "PASS": [
+     "installed Sa2Fabric",
+     "installed Sa3Storage"
+    ]
+   },
+   "note": "Single player, one JVM; no server."
+  },
+  {
+   "minecraft": "1.21.9",
+   "loader": "fabric",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "0b0e1ea54ac6",
    "date": "2026-12-28 10:36",
@@ -4833,6 +5013,24 @@
      "AT3-LAN"
     ]
    }
+  },
+  {
+   "minecraft": "1.21.10",
+   "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "83640e712d72",
+   "date": "2027-01-01 13:19",
+   "evidence": "installed Fabric game, settings.sh, 2027-01-01 (BL-SA1)",
+   "artifacts": {
+    "unified-client-1.21.10.0-alpha.1-SNAPSHOT-fabric.jar": "5f197b4356da9e5ad32ab44a3cfb6e0e423c1135ac1159cae0dcfa8539d2cb3b"
+   },
+   "results": {
+    "PASS": [
+     "installed Sa2Fabric",
+     "installed Sa3Storage"
+    ]
+   },
+   "note": "Single player, one JVM; no server."
   },
   {
    "minecraft": "1.21.10",
@@ -5471,6 +5669,24 @@
      "AT3-LAN"
     ]
    }
+  },
+  {
+   "minecraft": "1.21.11",
+   "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "83640e712d72",
+   "date": "2027-01-01 13:19",
+   "evidence": "installed Fabric game, settings.sh, 2027-01-01 (BL-SA1)",
+   "artifacts": {
+    "unified-client-1.21.11.0-alpha.1-SNAPSHOT-fabric.jar": "8ebcaac33f86cc678194908753aa0f8db91edb06a1167345684d42a379164356"
+   },
+   "results": {
+    "PASS": [
+     "installed Sa2Fabric",
+     "installed Sa3Storage"
+    ]
+   },
+   "note": "Single player, one JVM; no server."
   },
   {
    "minecraft": "1.21.11",

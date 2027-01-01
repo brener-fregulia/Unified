@@ -34,7 +34,7 @@ type Limit = { title: string; text: string };
 
 export const limitations: Localized<Limit[]> = {
   'en-US': [
-    { title: 'Shulker Access on Fabric before 26.1', text: 'It does not work yet: it refuses every container, in singleplayer and on servers. No item is moved or lost. Inventory Tabs depends on it. The fix is planned before the first release.' },
+    { title: 'Shulker Access on Fabric before 26.1', text: 'It works in singleplayer, but is not tested on servers yet. Inventory Tabs depends on it.' },
     { title: 'Shulker Access on Paper', text: 'It works only on Paper 26.3 builds 273, 277 and 278. Every other build refuses it, and the rest of Unified Server keeps working.' },
     { title: 'NeoForge beta versions', text: 'Where the table says “Beta”, NeoForge has published only beta versions for that Minecraft release. Unified is tested with one exact NeoForge beta there.' },
     { title: 'NeoForge and Forge servers', text: 'Unified Server has run on a real dedicated NeoForge or Forge server only on Minecraft 26.3. Shulker Access is not fully tested in multiplayer with these loaders.' },
@@ -43,7 +43,7 @@ export const limitations: Localized<Limit[]> = {
     { title: 'Windows', text: 'The automated tests that open the game window have not passed on Windows yet. They run on Linux.' },
   ],
   'pt-BR': [
-    { title: 'Acesso à Caixa de Shulker no Fabric antes da 26.1', text: 'Ainda não funciona: o recurso recusa todos os recipientes, no modo um jogador e em servidores. Nenhum item é movido ou perdido. As Abas de Inventário dependem dele. A correção está prevista para antes do primeiro lançamento.' },
+    { title: 'Acesso à Caixa de Shulker no Fabric antes da 26.1', text: 'Funciona no modo um jogador, mas ainda não foi testado em servidores. As Abas de Inventário dependem dele.' },
     { title: 'Acesso à Caixa de Shulker no Paper', text: 'Funciona apenas nas builds 273, 277 e 278 do Paper 26.3. Todas as outras recusam o recurso, e o restante do Unified Server continua funcionando.' },
     { title: 'Versões beta do NeoForge', text: 'Onde a tabela diz “Beta”, o NeoForge só publicou versões beta para aquela versão do Minecraft. Nela, o Unified é testado com uma única versão beta exata do NeoForge.' },
     { title: 'Servidores NeoForge e Forge', text: 'O Unified Server só foi executado em um servidor dedicado real NeoForge ou Forge no Minecraft 26.3. O Acesso à Caixa de Shulker ainda não foi totalmente testado no multijogador com esses carregadores.' },

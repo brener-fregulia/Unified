@@ -77,11 +77,11 @@ export const features = [
   }),
   feature('shulker_access', qol + 'shulker-access-v1.md', {
     name: 'Shulker Access', summary: 'Use a Shulker Box without placing it, while it stays in your inventory or in an open container.',
-    limits: 'It does not work yet on Fabric before Minecraft 26.1: every container is refused there, and no item is moved or lost. On Paper it works only on 26.3 builds 273, 277 and 278. Multiplayer with NeoForge or Forge is not fully tested yet. Dropping items straight from a box is not available. Storage changed by some mods, such as Lithium after a hopper touched the container, stays read-only.',
+    limits: 'On Fabric before Minecraft 26.1 it is not tested in multiplayer yet. On Paper it works only on 26.3 builds 273, 277 and 278. Multiplayer with NeoForge or Forge is not fully tested yet. Dropping items straight from a box is not available. Storage changed by some mods, such as Lithium after a hopper touched the container, stays read-only.',
     usage: 'Point at a box item: Alt + wheel selects an item, Alt + click takes it, and a middle-click opens a floating panel for boxes in your inventory. Every change is made and checked by the server. It works in singleplayer for the world’s owner, and on servers whose administrators turn it on in Unified Server.',
   }, {
     name: 'Acesso à Caixa de Shulker', summary: 'Use uma caixa de shulker sem colocá-la no chão, no seu inventário ou em um recipiente aberto.',
-    limits: 'Ainda não funciona no Fabric antes do Minecraft 26.1: todos os recipientes são recusados, e nenhum item é movido ou perdido. No Paper, funciona apenas nas builds 273, 277 e 278 da 26.3. O multijogador com NeoForge ou Forge ainda não foi totalmente testado. Não é possível largar itens direto de uma caixa. Armazenamentos alterados por alguns mods, como o Lithium depois que um funil toca o recipiente, ficam somente para leitura.',
+    limits: 'No Fabric antes do Minecraft 26.1, ainda não foi testado no multijogador. No Paper, funciona apenas nas builds 273, 277 e 278 da 26.3. O multijogador com NeoForge ou Forge ainda não foi totalmente testado. Não é possível largar itens direto de uma caixa. Armazenamentos alterados por alguns mods, como o Lithium depois que um funil toca o recipiente, ficam somente para leitura.',
     usage: 'Aponte para o item da caixa: Alt + roda seleciona um item, Alt + clique o pega e o clique do meio abre um painel flutuante para caixas do seu inventário. Cada mudança é feita e conferida pelo servidor. Funciona no modo um jogador para o dono do mundo e em servidores cujos administradores ativem o recurso no Unified Server.',
   }, { server: 'multiplayer' }),
   feature('container_access', qol + 'container-access-v1.md', {
@@ -100,11 +100,11 @@ export const features = [
   }),
   feature('inventory_tabs', qol + 'inventory-tabs-v1.md', {
     name: 'Inventory Tabs', summary: 'Switch between an open container and the Shulker Boxes stored in it.',
-    limits: 'It has the limits of Shulker Access, so it does not work yet on Fabric before Minecraft 26.1.',
+    limits: 'It has the limits of Shulker Access.',
     usage: 'Turn on Enable experimental features on the Unified Settings home page. Open a chest, barrel or Ender Chest that holds Shulker Boxes: the first tab is the container and the others are its boxes. Selecting a box shows its contents in place of the container’s grid. Escape or the first tab returns to the container. Tabs appear only where Shulker Access is available.',
   }, {
     name: 'Abas de Inventário', summary: 'Alterne entre o recipiente aberto e as caixas de shulker guardadas nele.',
-    limits: 'Tem os mesmos limites do Acesso à Caixa de Shulker. Por isso, ainda não funciona no Fabric antes do Minecraft 26.1.',
+    limits: 'Tem os mesmos limites do Acesso à Caixa de Shulker.',
     usage: 'Ative Habilitar funcionalidades experimentais na página inicial das configurações do Unified. Abra um baú, barril ou baú de Ender que contenha caixas de shulker: a primeira aba é o recipiente e as outras são as caixas. Selecionar uma caixa mostra o conteúdo dela no lugar da grade do recipiente. Esc ou a primeira aba volta ao recipiente. As abas aparecem só onde o Acesso à Caixa de Shulker está disponível.',
   }, { server: 'multiplayer', experimental: true }),
   feature('mouse_tweaks', qol + 'mouse-tweaks-v1.md', {

@@ -13,8 +13,8 @@ released yet.
 
 ### Known limitations
 
-- **Shulker Access on Fabric servers before Minecraft 26.1** refuses every storage. Nothing is moved or lost, and everything else
-  of the companion works (BL-SA1, open).
+- **Shulker Access on Fabric servers before Minecraft 26.1** refused every storage. The correction below is not tested on a dedicated
+  server yet (BL-SA1).
 
 ### Added
 
@@ -48,6 +48,7 @@ released yet.
 
 ### Fixed
 
+- Shulker Access on installed Fabric servers before Minecraft 26.1 refused every storage (BL-SA1). Nothing was moved or lost.
 - Forge: the game did not start with Unified Server and Unified Client both installed.
 - NeoForge on Minecraft 1.21.x: the companion library inside the JAR was built with Fabric's internal names, so the
   packaged companion could not work. It now has NeoForge's, and the packaging check refuses such a library.

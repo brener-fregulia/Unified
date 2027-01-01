@@ -34,8 +34,9 @@ start is not a support claim.
 **The columns are of 25 to 29 December 2026.** Later results, real dedicated
 servers and the other client scenarios included, are only in the
 [qualification ledger](../development/qualification-ledger.md), which wins where
-the two differ. On Fabric, 1.21 to 1.21.11 also have an open defect: Shulker
-Access refuses every storage on an installed game
+the two differ. On Fabric 1.21 to 1.21.11, Shulker
+Access refused every storage on an installed game; the correction of 2027-01-01
+passes in single player and is not tested on dedicated servers yet
 ([BL-SA1](../development/technical-backlog.md#a15-shulker-access-on-installed-fabric-games-before-261)).
 
 | Platform | Evidence | Missing |

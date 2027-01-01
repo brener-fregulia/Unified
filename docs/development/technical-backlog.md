@@ -121,8 +121,9 @@ Nothing listed here is implemented unless its row says so.
 | BL-ED1 | UX | Enhanced Debug metric groups have no title on Minecraft 26.3 (26.3 debug groups take no title or accent; the first line names the metric) | Recorded by the PO 2026-12-22 as a remaining item | Pending | [Enhanced Debug §12](../qol/specifications/enhanced-debug-v1.md#12-remaining-items), [§A13](#a13-enhanced-debug-remaining-items) |
 | BL-SC9 | Bug (CI) | Server workflow: the "Server game tests" step ends in failure after about 30 minutes (run 50820350468, 2026-12-21) | Recorded by the PO 2026-12-22: **must be resolved before release** | **Done** 2026-12-22 (`6925132`; hosted run 51068875410 green) | [§A13](#a13-enhanced-debug-remaining-items) |
 | BL-MP1 | Bug (tests) | `AT3-FABRIC-MULTIPLAYER` cannot run on 1.21 and 1.21.1: Fabric's game-test module starts no in-process dedicated server there; the case answers BLOCKED | Found 2026-12-30 | Pending | [§A14](#a14-fastquit-and-fast-ip-ping-against-a-dedicated-server-before-1212) |
-| BL-SA1 | Bug | **Shulker Access refuses every storage on installed Fabric games of Minecraft 1.21 to 1.21.11** (nothing is moved or lost): it finds the game's fields by names that only development launches have there | Found 2026-12-30, confirmed on dedicated servers; not fixed | **Open, before REL1** | [§A15](#a15-shulker-access-on-installed-fabric-games-before-261) |
-| BL-TR1 | Translation | The Portuguese client texts call the Ender Chest "baú do End" and "baú do Ender", and the trial spawner "gerador de desafios"; Minecraft's own names are "Baú de Ender" and "Gerador do Desafio". The website uses Minecraft's names since 2026-12-31 | Found 2026-12-31 | Pending; changes the client JAR, so do it together with BL-SA1 | `assets/*/lang/pt_br.json` |
+| BL-SA1 | Bug | **Shulker Access refuses every storage on installed Fabric games of Minecraft 1.21 to 1.21.11** (nothing is moved or lost): it found the game's fields by names that only development launches have there | Found 2026-12-30. **Corrected in the code on 2027-01-01** (`83640e71`) and verified in single player on installed games | **Open, before REL1**, until the plan `bl-sa1` passes (dedicated servers, Paper, 26.x) | [§A15](#a15-shulker-access-on-installed-fabric-games-before-261) |
+| BL-SA2 | Research | Before Minecraft 1.21.2, when the server alone changes the cursor of an open menu, the client keeps the old menu counter (vanilla), so Shulker Access refuses requests as STALE until the next full update. Nothing is written. Seen with raw test requests; whether a player can notice it was not tested | Found 2027-01-01 | Pending | `Sa2FabricScenario.duplicateAndReusedIds` |
+| BL-TR1 | Translation | The Portuguese client texts call the Ender Chest "baú do End" and "baú do Ender", and the trial spawner "gerador de desafios"; Minecraft's own names are "Baú de Ender" and "Gerador do Desafio". The website uses Minecraft's names since 2026-12-31 | Found 2026-12-31 | Pending, after BL-SA1 (PO, 2027-01-01) | `assets/*/lang/pt_br.json` |
 
 ## A1. Inventory Tabs layout
 
@@ -652,18 +653,24 @@ Found 2026-12-30 by the first `SA3-TCP` run outside 26.3 (1.21.11, run-hl1jmnhg)
   26.1 and later ship with those names. Before, an installed Fabric game has Fabric's intermediary names instead, so the
   lookups find nothing and the engine refuses. Checked: the official 1.21.11 server JAR has no class under the name used.
 - **Reach:** the engine of single player uses the same class, so an installed Fabric client of 1.21 to 1.21.11 must be
-  affected too (inferred from the code, not run; the packaged JARs agree, see the plan below). The Fabric scenarios did not show it, because they start the client from
+  affected too (shown on 1.21.11 on 2027-01-01). The Fabric scenarios did not show it, because they start the client from
   the development launch, which has the names. NeoForge and Forge use the readable names at run time; their
   Inventory Tabs scenarios on installed games pass. `SA3-TCP` passes on Fabric 26.1.2, 26.2, 26.3 and 26.4.1. No other distributed class looks up fields of the game by name.
-- **To fix:** resolve the names for the running game (for example Mixin accessors, which the build renames), without
-  changing any check of the engine. Then run `SA3-TCP` on every Fabric target, and Shulker Access in single player on an
-  **installed** Fabric game of 1.21.x, which no scenario does today. Until then Shulker Access is not qualified on Fabric
-  before 26.1.
+- **Corrected in the code 2027-01-01** (`83640e71`; approach approved by the PO that day). Each of the twelve lookups has Fabric's
+  name as a second one, tried only where the first does not exist. Class and type stay exact, a missing field still refuses
+  everything, and no check of the engine changed. `verifyRuntimeNames` compares every lookup (class that declares the field, both
+  names, type) with the mappings of each 1.21.x target, and refuses any other lookup by name; it runs with `verifyDist`.
+- **Shown on installed games** (single player, packaged client, `settings.sh start fabric game-…`): on 1.21.11 the JAR from before
+  the correction fails (`INVALID`, detail 9: the storage is refused) and the corrected one passes. Both scenarios pass on all 12
+  versions from 1.21 to 1.21.11: `Sa3Storage` (369 checks: every storage, every injected fault, item totals) and `Sa2Fabric`
+  (the interface with simulated input).
+- **Still open:** no dedicated server, no Paper and no Fabric 26.x game has run with the corrected JARs. None of the 39 tasks of the
+  plan `bl-sa1` has run. Until it passes, Shulker Access is not qualified on Fabric before 26.1 and the blocker stays.
 
 ### BL-SA1 plan
 
-Prepared 2026-12-31 from the code, the build caches and earlier runs; no game was started and the engine was not changed.
-The approach is **[Proposed]**; everything else here is a record.
+Prepared 2026-12-31 from the code, the build caches and earlier runs. The approach is **[Approved 2027-01-01]** by the PO. Steps 2
+to 4 are done up to "run the validation below"; that validation has not started.
 
 **Affected names.** Twelve private fields: ten on 1.21 to 1.21.4, eleven on 1.21.5 to 1.21.11. Fabric's name for each is the same in every version that has
 it (read from the mappings Loom uses for the 12 releases, 1.21 to 1.21.11).
@@ -688,7 +695,7 @@ The first nine and the call that looks them up are in `VanillaStorage`; the last
 renamed the classes (`class_1661`) but left the names, which are text, as `items` or `carried`. The client JAR nests the same
 engine as the server JAR, so single player is affected the same way.
 
-**Approach [Proposed].** Give each lookup its second name and try it only when the first one does not exist. The class, the exact
+**Approach [Approved 2027-01-01].** Give each lookup its second name and try it only when the first one does not exist. The class, the exact
 field type and the refusal when a field is missing stay. It is one small change in one place, and it keeps the engine free of
 Mixins, which Paper does not have. Mixin accessors would also work on Fabric, but Paper shares this class, so it would then need two versions of it.
 
@@ -760,4 +767,15 @@ done
 `python3 $P run bl-sa1` runs one task at a time and resumes when it is run again; `python3 $P status bl-sa1` shows it.
 
 Start it from a clean commit with the fix, with nothing else building in that checkout. Set `UNIFIED_JDK_21` for 1.21.x. The
-new installed Fabric case and the NeoForge and Forge runs of `settings.sh` are not runner cases and are added when they exist.
+NeoForge and Forge runs of `settings.sh` are not runner cases, and neither is the installed Fabric case, which takes about 20 s
+(`Sa3Storage`) and 60 s (`Sa2Fabric`) for each version, one JVM:
+
+```bash
+./gradlew --no-configuration-cache -Punified.mc=1.21.11 collectJars :tests:server-runtime:installedMods \
+  :tests:background-window-glfw:fabricNamesJar   # 26.1 to 26.2: :tests:background-window-glfw:jar; later: :tests:background-window:jar
+MC=1.21.11 tests/packaged/settings.sh install fabric
+MC=1.21.11 tests/packaged/settings.sh start fabric game-Sa3Storage
+```
+
+`SA3-TCP` starts three Minecraft JVMs (the server and two clients) and `SA4-PAPER-TCP` as many. The PO limited the session of
+2027-01-01 to one, so they need the PO's word first. The `client-*` tasks need one JVM, but wait for `tcp-1.21.11` in the plan.

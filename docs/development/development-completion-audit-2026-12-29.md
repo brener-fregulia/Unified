@@ -17,13 +17,13 @@ Evidence: [handoff](pre-rel1-handoff.md#desktop-session-of-2026-12-29),
 | Server companions | Fabric, NeoForge and Forge on the same versions as the client; Paper where a stable build and the needed API exist (26.3, 26.2, 26.1.2, 1.21.11, 1.21.10, 1.21.8, 1.21.7, 1.21.6, 1.21.4; since the decision in §4 also 1.21.3, 1.21.1 and 1.21, without one capability) |
 | Shulker Access on Paper | Only 26.3 builds 273, 277 and 278 |
 | Recipe viewers | Each official build with the needed API, by version and loader, with its verdict: [ledger](qualification-ledger.md#recipe-viewers) |
-| Known product defects | One found and fixed on 2026-12-29 (Forge did not start with both products installed). **Since 2026-12-30 one is open:** Shulker Access refuses every storage on installed Fabric games of 1.21 to 1.21.11 ([BL-SA1](technical-backlog.md#a15-shulker-access-on-installed-fabric-games-before-261)); nothing is moved or lost |
+| Known product defects | One found and fixed on 2026-12-29 (Forge did not start with both products installed). **Since 2026-12-30 one is open:** Shulker Access refuses every storage on installed Fabric games of 1.21 to 1.21.11 ([BL-SA1](technical-backlog.md#a15-shulker-access-on-installed-fabric-games-before-261)); nothing is moved or lost. Corrected in the code on 2027-01-01; open until its validation plan passes |
 
 ## 2. What is missing before release qualification
 
 | Gap | Criterion | Blocked by |
 | --- | --- | --- |
-| BL-SA1, a product defect in the Shulker Access engine on Fabric before 26.1 | AC-12, AC-19 | Work: the fix and its qualification ([plan](technical-backlog.md#bl-sa1-plan)) |
+| BL-SA1, a product defect in the Shulker Access engine on Fabric before 26.1 | AC-12, AC-19 | Work: its qualification; the fix is in the code since 2027-01-01 ([plan](technical-backlog.md#bl-sa1-plan)) |
 | Client scenarios on NeoForge and Forge: 20 of 37 suites complete, 439 of 796 scenarios on 2026-12-30 ([what is left](pre-rel1-handoff.md#desktop-session-of-2026-12-30-qualification-continued)) | AC-2, AC-4 | Work: machine time, the driver works on every version |
 | Real dedicated servers: Fabric and Paper have fixtures on every target and are being run since 2026-12-30 ([ledger](qualification-ledger.md)); NeoForge and Forge ran on 26.3 only | AC-3, AC-12 | Fabric and Paper: machine time. NeoForge and Forge: PO, EULA fixtures ([list and command](../../tests/acceptance/README.md)) |
 | Recipe viewers: only REI on Fabric 26.1, 26.1.1 and 26.4 and JEI on Fabric 26.4 have no verdict; every other combination passed at least once ([ledger](qualification-ledger.md#recipe-viewers)) | AC-5 | Work: machine time |
@@ -79,8 +79,8 @@ Both were asked on 2026-12-29 and answered by the PO on 2026-12-30.
 The [ledger](qualification-ledger.md) adds up passes from many commits. They show that each target can pass, not that one
 candidate does. The PO approved this plan on 2026-12-31. **Nothing of it has started, and REL1 is not qualified.**
 
-**Operating rules.** The approval includes the operational clarifications of the PO's previous brief. The repository holds
-no separate list of them; these are the rules of the brief of 2026-12-30 that apply to this plan:
+**Operating rules.** The approval includes the operational clarifications of the PO's previous brief. The PO confirmed on
+2027-01-01 that they are exactly those of the brief of 2026-12-30. The ones that apply to this plan:
 
 - Passes added up over several commits are not the qualification of a candidate.
 - These are separate levels, and none stands in for another: server game tests, the start of a packaged server, negotiation
@@ -90,8 +90,8 @@ no separate list of them; these are the rules of the brief of 2026-12-30 that ap
 - Reports give absolute counts with their denominators.
 - Only the PO accepts the EULA. The Paper build allowlist and every transaction check stay as they are.
 - One Minecraft JVM by default on the desktop, more only when the governor admits them. The PO's use of the desktop comes first.
-- The matrix does not start while a known product defect still needs a change in shared code. **Today BL-SA1 is such a defect**
-  ([plan](technical-backlog.md#bl-sa1-plan)).
+- The matrix does not start while a known product defect still needs a change in shared code. **BL-SA1 was such
+  a defect**; its correction is in the code since 2027-01-01, and the matrix still waits for its validation ([plan](technical-backlog.md#bl-sa1-plan)).
 
 **Before the commit is frozen**
 

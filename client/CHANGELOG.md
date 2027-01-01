@@ -18,8 +18,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   would be chosen. Unified Settings says so. REI's own search and Unified Search everywhere else work, as does REI on Fabric.
 - **NeoForge has only beta builds** for Minecraft 1.21.2, 1.21.6, 1.21.7, 1.21.9, 26.1, 26.1.1, 26.4 and 26.4.1, so Unified's
   compatibility there is beta too. The mod list names the NeoForge build it was tested with.
-- **Shulker Access on Fabric before Minecraft 26.1** refuses every storage on an installed game, in single player and on servers
-  with Unified Server. Nothing is moved or lost, and the other features work (BL-SA1, open).
+- **Shulker Access on Fabric before Minecraft 26.1** works in single player since the correction below, but is not tested on servers
+  with Unified Server yet (BL-SA1).
 - Shulker Access on Paper needs Unified Server Paper on Paper 26.3 build 273, 277 or 278, with the provider and the
   `unified.shulker_access` permission granted by the server (SA4); the Unified Server settings text now says so.
 - Shulker Access checks the actual inventory backing before moving items.
@@ -128,6 +128,8 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- **Shulker Access on Fabric before Minecraft 26.1**: on an installed game it refused every storage, because it looked for the
+  game's fields under names that only development launches have (BL-SA1). Nothing was moved or lost.
 - **Unified Server settings**: when the server answers that it is busy, Apply and Reload now try once more after 1.5 seconds,
   as specified, before they report it. Unsaved edits are kept either way.
 - Forge on Minecraft 1.21.9: the game no longer fails to start with Unified Client.

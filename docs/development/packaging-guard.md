@@ -76,6 +76,7 @@ Always checked, for every JAR:
 | Nested libraries | `META-INF/jars/` and `META-INF/jarjar/` hold exactly the expected JARs; no library nested twice (name without version); no class both nested and flattened; every `fabric.mod.json` `jars` file and JarJar `path` exists |
 | Distribution layout | `--expect` globs: exactly one file each, nothing else in the directory |
 | Forbidden references | `--forbid-reference` rejects a class name prefix in every class, nested libraries included (2026-12-28): on 1.21.x a NeoForge JAR may hold no `net/minecraft/class_` name (negative case N1) |
+| Names looked up as text (BL-SA1, 2027-01-01) | On 1.21.x `verifyDist` first runs `verifyRuntimeNames` (`gradle/names/RuntimeNames.java`): every private game field the Shulker Access engine finds by name must exist in the mappings with that class, type and both names, and no other class of the Fabric client, Unified Server Fabric or the shared core may look up a class or member by name. Its own negative cases are in `RuntimeNamesTest` |
 | Forbidden text (SA3.3) | `--forbid-text` rejects a string in any non-class entry (resources, descriptors, Mixin configurations; nested `.jar` and `.png` skipped). The client forbids `qol_unified.feature.inventory_sort.` and `inventorysort`, beside the forbidden class prefix and references `unified/qol/feature/inventorysort/`: suspended Inventory Sort stays out of every distributed client |
 
 Archive validity does not prove that Mixins apply at run time; the

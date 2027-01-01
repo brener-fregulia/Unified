@@ -637,3 +637,31 @@ qualified, and its candidate qualification has not started.
 **Next:** BL-SA1. Its approach is [Proposed] and needs the PO's approval, because it touches the class that moves items. Start with
 the build check of the names and the installed Fabric case, then the change, then `validation_plan.py run bl-sa1`. The order of the
 other work is unchanged ([above](#desktop-session-of-2026-12-30-qualification-continued)).
+
+## Desktop session of 2027-01-01: BL-SA1 corrected, its plan not run
+
+From `45d2cd47`. The PO approved the BL-SA1 approach, confirmed that the operational clarifications are exactly those of the brief of
+2026-12-30, and put BL-TR1 after BL-SA1. The freeze and every publication gate stay. **BL-SA1 is not resolved and REL1 is not
+qualified:** the PO requires the plan `bl-sa1` to pass first, and none of its 39 tasks has run.
+
+- **Correction** (`83640e71`): each of the twelve field lookups tries Fabric's name when the first name does not exist. Nothing else
+  of the engine changed; a missing field or another type still refuses everything.
+- **Build check:** `verifyRuntimeNames` runs with `verifyDist` on every 1.21.x target and agrees with the mappings on all 12: eleven
+  fields from 1.21.5 to 1.21.11, ten from 1.21 to 1.21.4.
+- **New case on an installed Fabric game** (`tests/packaged/settings.sh start fabric game-Sa3Storage|game-Sa2Fabric`, one JVM). The JAR
+  from before the correction fails on 1.21.11; the corrected JARs pass both scenarios on all 12 versions
+  ([results](qualification-ledger.md), [commands](technical-backlog.md#bl-sa1-plan)).
+- **Test corrections:** the box of the scenarios used the text syntax of 1.21.5 on older games; the mod that keeps test windows from
+  taking focus did not start on an installed Fabric game before 26.1; the copy of Fabric's game-test module for 1.21 to 1.21.3
+  carried a stale signature; and on 1.21 and 1.21.1 the duplicate-request check began with the client out of step, a vanilla
+  behavior recorded as BL-SA2. One reproduction run at the start (1.21.11, 17 s) had no focus protection; the later ones had it.
+- **Also run:** the 26.3 build with `verifyDist` and the unit tests of Unified Server Fabric, Paper and the Paper Shulker Access
+  adapter (its linkage test included). **Not run:** any dedicated server, Paper server, NeoForge, Forge or Fabric 26.x game.
+
+**Next, in this order**
+
+1. The PO says whether `SA3-TCP` may run: it starts three Minecraft JVMs, and this session was limited to one.
+2. `UNIFIED_JDK_21=<Java 21> python3 tests/acceptance/validation_plan.py run bl-sa1`, from a clean commit, with nothing building in that
+   checkout. It starts with `SA3-TCP` on 1.21.11 and resumes when run again.
+3. The server game tests and `inventorytabs` on installed NeoForge and Forge, whose JARs contain the same engine.
+4. Then BL-SA1 is closed in the backlog, the audit, the changelogs and the website, and BL-TR1 follows.
