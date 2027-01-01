@@ -429,14 +429,14 @@ final class Sa3TcpScenario {
         check(!tabsShown(), "provider disabled: no tab on a newly opened parent");
         test.side.console("unified config set providers.shulker_access true");
         ctx.waitFor(mc -> CompanionClient.shulkerAccess(), 200);
-        ctx.waitFor(mc -> tabsShownOn(mc), 100);
+        awaitTabs("provider enabled again");
         revoke("Sa3Host");
         ctx.waitFor(mc -> !CompanionClient.shulkerAccess(), 200);
         ctx.waitTicks(4);
         check(!tabsShown(), "unauthorized player: no tab");
         grant("Sa3Host");
         ctx.waitFor(mc -> CompanionClient.shulkerAccess(), 200);
-        ctx.waitFor(mc -> tabsShownOn(mc), 100);
+        awaitTabs("player authorized again");
         check(before.equals(test.side.console("data get block 0 100 2 Items")), "availability changes wrote nothing");
         LOGGER.info("SA3.3 TCP availability: provider off, revocation while shown and unauthorized verified");
     }
@@ -686,6 +686,18 @@ final class Sa3TcpScenario {
 
     private boolean tabsShown() {
         return ctx.computeOnClient(Sa3TcpScenario::tabsShownOn);
+    }
+
+    /** Waits for the tabs; a timeout says what the server answered about the parent. */
+    private void awaitTabs(String what) {
+        try {
+            ctx.waitFor(Sa3TcpScenario::tabsShownOn, 100);
+        } catch (AssertionError timeout) {
+            throw new AssertionError(what + ": no tab within 100 ticks; " + ctx.computeOnClient(mc -> "parent "
+                    + ShulkerAccessClient.parentState() + ", last " + ShulkerAccessClient.lastForDevelopment() + " "
+                    + ShulkerAccessClient.lastStatusForDevelopment() + ", message "
+                    + ShulkerAccessClient.lastMessageForDevelopment()), timeout);
+        }
     }
 
     private static boolean tabsShownOn(net.minecraft.client.Minecraft mc) {
