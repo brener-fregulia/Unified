@@ -45,7 +45,7 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | 26.1.1 | build 2<br>transactions 1<br>(10 blocked) | build 2 | build 2 | — |
 | 26.1.2 | build 2<br>transactions 1<br>viewers 2<br>(10 blocked) | build 2<br>viewers 2 | build 2 | build 2<br>TCP 1 |
 | 26.2 | build 2<br>client 4<br>TCP 6<br>transactions 2<br>viewers 2<br>(10 blocked) | build 2<br>TCP (1 blocked)<br>viewers 2 | build 2<br>TCP (1 blocked) | build 2<br>TCP 1 |
-| 26.3 | build 2<br>client 22<br>TCP 1<br>transactions 2<br>viewers 2 | build 2<br>TCP 1<br>viewers 2 | build 2<br>client 1<br>TCP 1 | build 2<br>TCP 5 (**FAIL SA4-PAPER-UNQUALIFIED**)<br>transactions 2 (**FAIL SA4-PAPER-TCP**) |
+| 26.3 | build 2<br>client 22<br>TCP 1<br>transactions 2<br>viewers 2 | build 2<br>TCP 1<br>viewers 2 | build 2<br>client 1<br>TCP 1 | build 2<br>TCP 6<br>transactions 3 |
 | 26.4 | build 2<br>transactions 1 | build 2<br>viewers 2 | build 2 | — |
 | 26.4.1 | build 2<br>transactions 1<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>viewers 2 | build 2 | — |
 
@@ -589,6 +589,7 @@ file has them in full.
 | paper | DEDICATED_TCP_VERIFIED | PASS: SA4-PAPER-UNQUALIFIED | `bfab6723` | `27bfc6a9b24a`, `1402f5b36c39` | run-kzr4xnho, 2026-12-29 10:32 |
 | paper | DEDICATED_TCP_VERIFIED | PASS: AT3-PAPER-TCP, AT3-PAPER-TCP-277, SA4-PAPER-UNQUALIFIED | `1ad6454f` | `4f1cf911779f`, `876afca2022e` | run-5j9w1eq7, 2026-12-29 13:49 |
 | paper | DEDICATED_TCP_VERIFIED | FAIL: SA4-PAPER-UNQUALIFIED | `f271b7b6` | `0f7ea71c732a`, `de06fa9f088a` | run-9e5pxd7q, 2027-01-01 17:12 |
+| paper | DEDICATED_TCP_VERIFIED | PASS: SA4-PAPER-UNQUALIFIED | `6a4138a0` | `0f7ea71c732a`, `de06fa9f088a` | run-wsxbu5k2, 2027-01-01 17:18 |
 | paper | TRANSACTION_QUALIFIED | BLOCKED: SA4-PAPER-TCP-278 | `dde17dc8` | — | run-evckczaw, 2026-12-28 08:50 |
 | paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP-278 | `dde17dc8` | `d63b724636b7`, `db098f5583a6`, `86ada680b96a` | run-mjzf6ymt, 2026-12-28 08:57 |
 | paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP-278 | `dde17dc8` | `d63b724636b7`, `db098f5583a6`, `86ada680b96a` | run-he7qgp2z, 2026-12-28 09:08 |
@@ -598,6 +599,7 @@ file has them in full.
 | paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP-278 | `9725885f` | `27bfc6a9b24a`, `db098f5583a6`, `1402f5b36c39` | run-3hr84q3b, 2026-12-29 11:19 |
 | paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP, SA4-PAPER-TCP-277 | `1ad6454f` | `4f1cf911779f`, `db098f5583a6`, `876afca2022e` | run-5j9w1eq7, 2026-12-29 13:49 |
 | paper | TRANSACTION_QUALIFIED | FAIL: SA4-PAPER-TCP | `f271b7b6` | `0f7ea71c732a`, `db098f5583a6`, `de06fa9f088a` | run-9e5pxd7q, 2027-01-01 17:12 |
+| paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP, SA4-PAPER-TCP-277, SA4-PAPER-TCP-278 | `6a4138a0` | `0f7ea71c732a`, `db098f5583a6`, `de06fa9f088a` | run-wsxbu5k2, 2027-01-01 17:18 |
 
 ### 26.4
 

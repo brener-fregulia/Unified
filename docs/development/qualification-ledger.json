@@ -7782,6 +7782,23 @@
   {
    "minecraft": "26.3",
    "loader": "paper",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "6a4138a01c9b",
+   "date": "2027-01-01 17:18",
+   "evidence": "run-wsxbu5k2",
+   "artifacts": {
+    "unified-client-26.3.0-alpha.1-SNAPSHOT.jar": "0f7ea71c732a5160bde7291fa0e256244aad1a24de67250550322f63b8733a43",
+    "unified-server-26.3.0-alpha.1-SNAPSHOT.jar": "de06fa9f088aa62d3c106116d27805df4c96d40b7c2dd4ff5c29599b1e5300cc"
+   },
+   "results": {
+    "PASS": [
+     "SA4-PAPER-UNQUALIFIED"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.3",
+   "loader": "paper",
    "state": "TRANSACTION_QUALIFIED",
    "commit": "dde17dc8ca4a",
    "date": "2026-12-28 08:50",
@@ -7935,6 +7952,26 @@
    "results": {
     "FAIL": [
      "SA4-PAPER-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.3",
+   "loader": "paper",
+   "state": "TRANSACTION_QUALIFIED",
+   "commit": "6a4138a01c9b",
+   "date": "2027-01-01 17:18",
+   "evidence": "run-wsxbu5k2",
+   "artifacts": {
+    "unified-client-26.3.0-alpha.1-SNAPSHOT.jar": "0f7ea71c732a5160bde7291fa0e256244aad1a24de67250550322f63b8733a43",
+    "unified-sa4-paper-fixture-dev.jar": "db098f5583a64e17a293bbaa5e0d48a5528d15414518eb8cab80ac2802999edc",
+    "unified-server-26.3.0-alpha.1-SNAPSHOT.jar": "de06fa9f088aa62d3c106116d27805df4c96d40b7c2dd4ff5c29599b1e5300cc"
+   },
+   "results": {
+    "PASS": [
+     "SA4-PAPER-TCP",
+     "SA4-PAPER-TCP-277",
+     "SA4-PAPER-TCP-278"
     ]
    }
   },

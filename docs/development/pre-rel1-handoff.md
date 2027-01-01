@@ -692,6 +692,10 @@ updated at checkpoints; results per target are in the
   shown by a test that forces it; that it was the cause in the failed run is
   inferred. Recorded as BL-SA3. The correction waits for the PO on
   `wip/tabs-first-observation-busy`.
+- The repeat of 26.3 passes, so `SA3-TCP` has passed on all 19 Fabric versions.
+- Paper 26.3 passes (builds 273, 277 and 278, and the refusal of an
+  unqualified build). Its first run failed in the test tooling, which dropped
+  the replies of Paper plugins (`6a4138a0`).
 - BL-SA1 stays open until the whole plan has passed.
 
 ### How the laptop runs it
