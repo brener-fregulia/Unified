@@ -19,6 +19,7 @@ import unified.protocol.shulker.ShulkerStatus;
 import unified.qol.core.companion.CompanionClient;
 import unified.qol.feature.shulkeraccess.ShulkerAccessClient;
 import unified.server.runtimetest.sa1.Sa1FabricScenario;
+import unified.test.era.EraData;
 import unified.test.era.TestEra;
 
 /**
@@ -1102,7 +1103,8 @@ final class Sa3TcpScenario {
             check(ItemStack.matches(sticks, ctx.computeOnClient(mc -> mc.player.getOffhandItem().copy()))
                     && boxContents().get(3).isEmpty(), "TCP offhand key: the component-bearing stack in the offhand, "
                             + "seen by the client");
-            String offhand = String.join(" ", test.side.console("data get entity Sa3Host equipment.offhand"));
+            String offhand = String.join(" ", test.side.console("data get entity Sa3Host "
+                    + EraData.offhandPath()));
             check(offhand.contains("stick") && offhand.contains("99"), "TCP offhand key: authoritative: " + offhand);
             offhandKey();
             check(same(original, boxContents()) && ctx.computeOnClient(mc -> mc.player.getOffhandItem().isEmpty()),

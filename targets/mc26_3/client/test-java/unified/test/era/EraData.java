@@ -26,6 +26,11 @@ public final class EraData {
         return "equipment:{head:" + item + "}";
     }
 
+    /** Where a player's saved data has the item in the off hand, as a {@code data get} path. */
+    public static String offhandPath() {
+        return "equipment.offhand";
+    }
+
     /** A mount's saddle, as a part of its data. */
     public static String saddle(String item) {
         return "equipment:{saddle:" + item + "}";
