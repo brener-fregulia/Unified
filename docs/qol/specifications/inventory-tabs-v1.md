@@ -1082,6 +1082,12 @@ The authority is the server's answer, not the presence of Unified Server:
 - **Pending.** On the first eligible box the client asks for an observation
   (one per menu). Until it is answered, availability is pending and nothing
   is shown.
+  - **[Proposed 2027-01-01] `BUSY` is not an answer about the parent.** The
+    server refused the observation before reading it. The client asks again
+    after 50, 100, 200, then 400 ms, at most four times per menu (the SA4.1
+    bounds of a gesture step). An observation writes nothing. No other
+    answer is retried. Without this, one `BUSY` hides the tabs until the
+    container is opened again.
 - **Confirmed.** An OK answer confirms the parent. Confirmation is sticky
   for that menu, so an ordinary transaction, a STALE answer or a resync
   never makes the tabs flicker.

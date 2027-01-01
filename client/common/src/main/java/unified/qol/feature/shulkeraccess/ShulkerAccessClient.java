@@ -94,6 +94,15 @@ public final class ShulkerAccessClient {
     /** Box slots the server refused as sources on {@link #menu} (not a box it accepts): never offered as tabs. */
     private static final java.util.Set<Integer> BOX_REFUSED = new java.util.HashSet<>();
     private static Parent parent = Parent.UNKNOWN;
+    /**
+     * The first observation of a parent answered {@code BUSY}: the server read nothing, so it says nothing about the
+     * parent. It is asked again within the bounds of a gesture step (SA4.1); an observation writes nothing.
+     */
+    private static final long[] PROBE_BACKOFF_NANOS = {50_000_000L, 100_000_000L, 200_000_000L, 400_000_000L};
+    /** The request {@link #prefetchOnce} sent last, its {@code BUSY} answers on {@link #menu}, and when it may ask. */
+    private static int probeRequest = -1;
+    private static int probeBusy;
+    private static long probeAt;
     /** Completed requests (any outcome), for callers that wait for one: Mouse Tweaks' sequences in a box view. */
     private static long completions;
     /**
@@ -193,12 +202,18 @@ public final class ShulkerAccessClient {
         return STORAGE_REFUSED.contains(slot);
     }
 
-    /** Prefetches once for a shown box: never again after a refusal on this menu (no repeated notices). */
+    /**
+     * Prefetches once for a shown box: never again after a refusal on this menu (no repeated notices). {@code BUSY} is
+     * no refusal: it is asked again after a backoff, at most {@link #PROBE_BACKOFF_NANOS}' length times per menu.
+     */
     static void prefetchOnce(int slot) {
         follow();
-        if (!REFUSED_AT.containsKey(slot) && !TOKENS.containsKey(slot)) {
-            prefetch(slot);
+        if (pending != null || REFUSED_AT.containsKey(slot) || TOKENS.containsKey(slot)
+                || probeBusy > 0 && System.nanoTime() - probeAt < 0) {
+            return;
         }
+        prefetch(slot);
+        if (pending != null) probeRequest = pending.requestId();
     }
 
     /** Asks for a token for the box at {@code slot} ahead of an action (panel open, Alt over a box). */
@@ -319,6 +334,12 @@ public final class ShulkerAccessClient {
                 }
                 pending = null;
                 observe(p.slot(), state.status(), state.detail());
+                if (state.status() == ShulkerStatus.BUSY && p.requestId() == probeRequest
+                        && probeBusy < PROBE_BACKOFF_NANOS.length) {
+                    probeAt = System.nanoTime() + PROBE_BACKOFF_NANOS[probeBusy++];
+                    finish(Last.REFUSED, state.status(), state.detail());
+                    return;
+                }
                 if (state.status() != ShulkerStatus.OK) {
                     if (state.detail() == ShulkerDetail.PARENT) {
                         STORAGE_REFUSED.add(p.slot());
@@ -509,6 +530,8 @@ public final class ShulkerAccessClient {
             STORAGE_REFUSED.clear();
             BOX_REFUSED.clear();
             parent = Parent.UNKNOWN;
+            probeRequest = -1;
+            probeBusy = 0;
             generation++;
             externalChanges++;
             pending = null;
