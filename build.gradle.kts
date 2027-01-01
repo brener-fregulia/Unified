@@ -80,6 +80,7 @@ fun olderGameTestModule(version: String): File {
     return copy
 }
 val olderGameTests = providers.gradleProperty("client_gametest$targetSuffix").orNull?.let(::olderGameTestModule)
+extra["olderGameTests"] = olderGameTests
 /**
  * The version adapters a target compiles with: directories under targets/, from the most general to the most specific
  * (MV2.3). A class or patch in a later directory replaces the one with the same path before it, so a target holds only
@@ -1324,6 +1325,39 @@ val verifyNameTable by tasks.registering(Exec::class) {
     doLast { passed.writeText("") }
 }
 tasks.check { dependsOn(verifyNameTable) }
+
+/** BL-SA1: tests of the check below, which every legacy target runs first. */
+val verifyRuntimeNamesTest by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Tests verifyRuntimeNames."
+    val dir = layout.projectDirectory.dir("gradle/names")
+    val passed = layout.buildDirectory.file("tmp/verifyRuntimeNamesTest.passed").get().asFile
+    inputs.dir(dir)
+    outputs.file(passed)
+    executable = verifierJava.get()
+    args(dir.file("RuntimeNamesTest.java").asFile.path)
+    doLast { passed.writeText("") }
+}
+tasks.check { dependsOn(verifyRuntimeNamesTest) }
+
+if (legacy) {
+    val verifyRuntimeNames = tasks.register<Exec>("verifyRuntimeNames") {
+        group = "verification"
+        description = "Checks the game fields that code looks up by name against the mappings of Minecraft $clientTarget."
+        dependsOn(verifyRuntimeNamesTest)
+        val tool = layout.projectDirectory.file("gradle/names/RuntimeNames.java").asFile
+        val classes = files(listOf(":server:common", ":mods:server", ":client:common", ":client:fabric")
+            .map { project(it).sourceSets()["main"].output.classesDirs })
+        // The mappings with which Loom gives the JARs Fabric's names.
+        val mappings = net.fabricmc.loom.LoomGradleExtension.get(project(":server:common")).mappingConfiguration.tinyMappings.toFile()
+        inputs.files(classes, tool, mappings)
+        outputs.upToDateWhen { false }
+        executable = verifierJava.get()
+        args(tool.path, "--mappings", mappings.path)
+        argumentProviders.add { classes.files.filter { it.isDirectory }.flatMap { listOf("--classes", it.path) } }
+    }
+    verifyDist { dependsOn(verifyRuntimeNames) }
+}
 
 tasks.build {
     dependsOn(collectJars)

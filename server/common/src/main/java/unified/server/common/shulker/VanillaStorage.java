@@ -32,16 +32,16 @@ import net.minecraft.world.item.ItemStack;
  */
 final class VanillaStorage {
     private static final Class<?> FIXED = Arrays.asList(new Object[1]).getClass();
-    private static final VarHandle ITEMS = field(Inventory.class, "items", NonNullList.class);
-    private static final VarHandle LIST = field(NonNullList.class, "list", List.class);
-    private static final VarHandle CURSOR = field(AbstractContainerMenu.class, "carried", ItemStack.class);
+    private static final VarHandle ITEMS = field(Inventory.class, "items", "field_7547", NonNullList.class);
+    private static final VarHandle LIST = field(NonNullList.class, "list", "field_11115", List.class);
+    private static final VarHandle CURSOR = field(AbstractContainerMenu.class, "carried", "field_29205", ItemStack.class);
 
-    private static final VarHandle ENDER = field(SimpleContainer.class, "items", NonNullList.class);
-    private static final VarHandle ACTIVE = field(PlayerEnderChestContainer.class, "activeChest", EnderChestBlockEntity.class);
-    private static final VarHandle CHEST = field(ChestBlockEntity.class, "items", NonNullList.class);
-    private static final VarHandle BARREL = field(BarrelBlockEntity.class, "items", NonNullList.class);
-    private static final VarHandle FIRST = field(CompoundContainer.class, "container1", Container.class);
-    private static final VarHandle SECOND = field(CompoundContainer.class, "container2", Container.class);
+    private static final VarHandle ENDER = field(SimpleContainer.class, "items", "field_5828", NonNullList.class);
+    private static final VarHandle ACTIVE = field(PlayerEnderChestContainer.class, "activeChest", "field_7864", EnderChestBlockEntity.class);
+    private static final VarHandle CHEST = field(ChestBlockEntity.class, "items", "field_11927", NonNullList.class);
+    private static final VarHandle BARREL = field(BarrelBlockEntity.class, "items", "field_16410", NonNullList.class);
+    private static final VarHandle FIRST = field(CompoundContainer.class, "container1", "field_5769", Container.class);
+    private static final VarHandle SECOND = field(CompoundContainer.class, "container2", "field_5771", Container.class);
 
     /** SA4: every publication primitive resolved (Paper's patched classes keep them; checked before attaching). */
     static boolean available() {
@@ -49,9 +49,20 @@ final class VanillaStorage {
                 && ENDER != null && ACTIVE != null && CHEST != null && BARREL != null && FIRST != null && SECOND != null;
     }
 
-    static VarHandle field(Class<?> owner, String name, Class<?> type) {
+    /**
+     * The field {@code name} of exactly this class and type, or null (Shulker Access then refuses everything).
+     * {@code fabricName} is the same field on an installed Fabric game before 26.1, whose classes carry Fabric's
+     * intermediary names: the build renames classes and members, never text. It is tried only where {@code name} does
+     * not exist. The build checks both against the game's mappings ({@code verifyRuntimeNames}).
+     */
+    static VarHandle field(Class<?> owner, String name, String fabricName, Class<?> type) {
         try {
-            return MethodHandles.privateLookupIn(owner, MethodHandles.lookup()).findVarHandle(owner, name, type);
+            var lookup = MethodHandles.privateLookupIn(owner, MethodHandles.lookup());
+            try {
+                return lookup.findVarHandle(owner, name, type);
+            } catch (NoSuchFieldException renamed) {
+                return lookup.findVarHandle(owner, fabricName, type);
+            }
         } catch (ReflectiveOperationException | SecurityException unavailable) {
             return null;
         }

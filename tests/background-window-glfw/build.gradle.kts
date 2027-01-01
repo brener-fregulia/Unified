@@ -30,3 +30,21 @@ tasks.withType<JavaCompile>().configureEach {
     options.release = 21 // Minecraft 1.21.11 runs on Java 21
     options.encoding = "UTF-8"
 }
+
+// BL-SA1: an installed Fabric game before 26.1 has Fabric's names, so there the Mixin must name its target as Fabric
+// does (class_1041 in every release from 1.21 to 1.21.11). The same mod otherwise, for tests/packaged/settings.sh.
+val fabricNamesSource by tasks.registering(Sync::class) {
+    from(sourceSets.main.get().java)
+    filter { it.replace("com.mojang.blaze3d.platform.Window", "net.minecraft.class_1041") }
+    into(layout.buildDirectory.dir("fabric-names-java"))
+}
+val fabricNames: SourceSet = sourceSets.create("fabricNames") {
+    java.setSrcDirs(listOf(fabricNamesSource))
+    compileClasspath = sourceSets.main.get().compileClasspath
+}
+tasks.register<Jar>("fabricNamesJar") {
+    from(fabricNames.output, sourceSets.main.get().output.resourcesDir)
+    dependsOn(tasks.processResources)
+    archiveClassifier = "fabric-names"
+    destinationDirectory = layout.buildDirectory.dir("fabric-names")
+}

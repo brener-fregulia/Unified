@@ -49,8 +49,8 @@ public final class Sa1FabricScenario {
     /** Every vanilla component the SA1 box carries (contents and box), as SNBT the server parses itself. */
     public static final String RICH_BOX = "minecraft:shulker_box[container=["
             + "{slot:0,item:{id:\"minecraft:diamond_sword\",count:1,components:{\"minecraft:enchantments\":"
-            + "{\"minecraft:sharpness\":5,\"minecraft:unbreaking\":3},\"minecraft:custom_name\":\"SA1 sword\","
-            + "\"minecraft:lore\":[\"SA1 lore\"],\"minecraft:damage\":17,\"minecraft:custom_data\":{sa1:1b,n:[1,2,3]},"
+            + "{\"minecraft:sharpness\":5,\"minecraft:unbreaking\":3},\"minecraft:custom_name\":" + text("SA1 sword") + ","
+            + "\"minecraft:lore\":[" + text("SA1 lore") + "],\"minecraft:damage\":17,\"minecraft:custom_data\":{sa1:1b,n:[1,2,3]},"
             + "\"minecraft:repair_cost\":3}}},"
             + "{slot:1,item:{id:\"minecraft:bundle\",count:1,components:{\"minecraft:bundle_contents\":"
             + "[{id:\"minecraft:stone\",count:3},{id:\"minecraft:apple\",count:2}]}}},"
@@ -59,12 +59,17 @@ public final class Sa1FabricScenario {
             + "{slot:3,item:{id:\"minecraft:stick\",count:60,components:{\"minecraft:max_stack_size\":99}}},"
             + "{slot:4,item:{id:\"minecraft:cobblestone\",count:64}},"
             + "{slot:5,item:{id:\"minecraft:written_book\",count:1,components:{\"minecraft:written_book_content\":"
-            + "{title:\"SA1\",author:\"Unified\",pages:[\"page one\"]}}}},"
+            + "{title:\"SA1\",author:\"Unified\",pages:[" + text("page one") + "]}}}},"
             + "{slot:6,item:{id:\"minecraft:leather_chestplate\",count:1,components:{\"minecraft:dyed_color\":"
             + "1193046,\"minecraft:trim\":{material:\"minecraft:gold\",pattern:\"minecraft:coast\"}}}},"
             + "{slot:26,item:{id:\"minecraft:firework_rocket\",count:16,components:{\"minecraft:fireworks\":"
             + "{flight_duration:2,explosions:[{shape:\"star\",colors:[16711680]}]}}}}"
-            + "],custom_name=\"SA1 box\",custom_data={box:1b},lore=[\"box lore\"],rarity=\"epic\"]";
+            + "],custom_name=" + text("SA1 box") + ",custom_data={box:1b},lore=[" + text("box lore") + "],rarity=\"epic\"]";
+
+    /** A text component in a command: before 1.21.5 its JSON, as a string. */
+    private static String text(String plain) {
+        return GameVersion.name().matches("1\\.21(\\.[1-4])?") ? "'\"" + plain + "\"'" : "\"" + plain + "\"";
+    }
 
     final ClientGameTestContext ctx;
     TestServerContext server;

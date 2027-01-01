@@ -493,3 +493,15 @@ val runPaperBenchmark by tasks.registering {
         logger.lifecycle("Paper benchmark report: ${target.absolutePath}")
     }
 }
+
+// BL-SA1: what tests/packaged/settings.sh adds to an installed Fabric game beside the packaged client: this module as it
+// runs there (remapped before 26.1), Fabric API and its client game test module, which production Fabric API leaves out.
+val gameTestApi = configurations.detachedConfiguration(
+    dependencies.create("net.fabricmc.fabric-api:fabric-api:${project.extra["clientApi"] as String}"))
+tasks.register<Sync>("installedMods") {
+    description = "Collects the test mods for an installed Fabric game (tests/packaged/settings.sh)."
+    from(productionJar(":tests:server-runtime"), fabricApiRuntime)
+    from(rootProject.extra["olderGameTests"] as File? // 1.21 to 1.21.3 have no module of their own
+        ?: gameTestApi.filter { it.name.startsWith("fabric-client-gametest-api-v1-") })
+    into(layout.buildDirectory.dir("installed-mods"))
+}

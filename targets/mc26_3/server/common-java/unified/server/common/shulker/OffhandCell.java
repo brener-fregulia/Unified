@@ -16,8 +16,10 @@ import net.minecraft.world.item.ItemStack;
  * {@code EntityEquipment.set}, itself exactly {@code items.put(slot, stack)} (26.3 and 26.4 bytecode).
  */
 final class OffhandCell {
-    private static final VarHandle EQUIPMENT = VanillaStorage.field(Inventory.class, "equipment", EntityEquipment.class);
-    private static final VarHandle ITEMS = VanillaStorage.field(EntityEquipment.class, "items", EnumMap.class);
+    private static final VarHandle EQUIPMENT = VanillaStorage.field(Inventory.class, "equipment", "field_56552",
+            EntityEquipment.class);
+    private static final VarHandle ITEMS = VanillaStorage.field(EntityEquipment.class, "items", "field_55944",
+            EnumMap.class);
 
     private final EnumMap<EquipmentSlot, ItemStack> items;
 

@@ -1233,17 +1233,25 @@ public final class Sa2FabricScenario {
         ctx.waitTicks(3);
     }
 
-    /** Extract and insert one stack in this parent through the panel, with physical clicks. */
+    /** BL-SA1: an installed Fabric game before 26.1 has Fabric's names for these fields (each number is one field). */
+    private static final java.util.Map<String, List<String>> FIELD_NAMES = java.util.Map.of(
+            "items", List.of("items", "field_7547", "field_5828", "field_11927", "field_16410"),
+            "list", List.of("list", "field_11115"),
+            "container1", List.of("container1", "field_5769"),
+            "container2", List.of("container2", "field_5771"));
+
     private static Object field(Object owner, String name) {
         for (Class<?> type = owner.getClass(); type != null; type = type.getSuperclass()) {
-            try {
-                var field = type.getDeclaredField(name);
-                field.setAccessible(true);
-                return field.get(owner);
-            } catch (NoSuchFieldException absent) {
-                // Continue with the vanilla superclass.
-            } catch (IllegalAccessException error) {
-                throw new AssertionError(error);
+            for (String candidate : FIELD_NAMES.getOrDefault(name, List.of(name))) {
+                try {
+                    var field = type.getDeclaredField(candidate);
+                    field.setAccessible(true);
+                    return field.get(owner);
+                } catch (NoSuchFieldException absent) {
+                    // Continue with the other names, then with the vanilla superclass.
+                } catch (IllegalAccessException error) {
+                    throw new AssertionError(error);
+                }
             }
         }
         throw new AssertionError(name);
@@ -1268,6 +1276,7 @@ public final class Sa2FabricScenario {
         });
     }
 
+    /** Extract and insert one stack in this parent through the panel, with physical clicks. */
     void parent(String name, int boxSlot) {
         inspectStorage();
         List<ItemStack> before = totals();

@@ -19,6 +19,11 @@
 # forge: the separate Forge JAR and its runtime test mod. with-mixinextras (below Forge 60, where Unified brings its own
 #   MixinExtras) adds a mod that nests an older one; Forge must take one copy and Unified must start.
 # start forge|neoforge game-<scenario>: a client game scenario on the installed game with the packaged client.
+# start fabric game-Sa3Storage|game-Sa2Fabric (BL-SA1, every target): Shulker Access in single player on the installed
+#   Fabric game with the packaged client; before 26.1 that game has Fabric's names, which no development run has.
+#   CLIENT_JAR=<file> runs another client JAR, such as one from before a fix. Build
+#   collectJars :tests:server-runtime:installedMods and :tests:background-window:jar (26.1 to 26.2:
+#   :tests:background-window-glfw:jar; before 26.1: :tests:background-window-glfw:fabricNamesJar).
 # with-server: Unified Server in the same mods folder, as a player who hosts could have it; Unified must start.
 # fabric: Fabric API, the production client JAR from dist/ and the Fabric runtime game test (tests/settings-runtime,
 #   scenario Client), plus the fabric-client-gametest-api-v1 module that production Fabric API does not ship (from the
@@ -39,7 +44,7 @@
 # (Wayland) the window goes to UNIFIED_TEST_OUTPUT (or the older GAME_OUTPUT; default HDMI-A-1, a no-op where that
 # output does not exist) without focus; none disables that. Gradle runs use -Punified.test.windowOutput the same way.
 # MC=26.4 (26.4.1, 26.2, 26.1.2, 26.1.1, 26.1, 1.21.11, 1.21.10, 1.21.9, 1.21.8, 1.21.7, 1.21.6, 1.21.5, 1.21.4, 1.21.3, 1.21.2, 1.21.1, 1.21) runs the NeoForge scenarios on a port target, in an instance of its own;
-#   build with -Punified.mc=$MC --no-configuration-cache. The Fabric scenarios are 26.3 only.
+#   build with -Punified.mc=$MC --no-configuration-cache. The Fabric scenarios other than game-* are 26.3 only.
 # Build first: ./gradlew collectJars :tests:settings-neoforge-runtime:jar :tests:settings-runtime:jar
 #   :tests:background-window:jar
 set -euo pipefail
@@ -147,7 +152,7 @@ install() {
   case "$loader" in
     neoforge) (cd "$downloads" && "$java" -jar "$(get "$NEOFORGE_INSTALLER")" --install-client "$dir") ;;
     forge) (cd "$downloads" && "$java" -jar "$(get "$FORGE_INSTALLER")" --installClient "$dir") ;;
-    fabric) "$java" -jar "$(get "$FABRIC_INSTALLER")" client -dir "$dir" -mcversion 26.3 -loader "$FABRIC_LOADER" -noprofile ;;
+    fabric) "$java" -jar "$(get "$FABRIC_INSTALLER")" client -dir "$dir" -mcversion "$mc" -loader "$FABRIC_LOADER" -noprofile ;;
     *) echo "unknown loader $loader" >&2; exit 2 ;;
   esac
 }
@@ -252,10 +257,35 @@ neoforge_game() {
   [ "$code" = 0 ] && grep -qx "$case PASS" "$dir/evidence/verdict.txt"
 }
 
+# fabric_game <scenario>: a tests/server-runtime scenario (ServerRuntimeGameTest) in single player on the installed game.
+fabric_game() {
+  local scenario="$1" base dir code=0 window=background-window window_dir= window_mod suffix=
+  case "$scenario" in Sa3Storage|Sa2Fabric) ;; *) echo "unknown Fabric game scenario $scenario" >&2; exit 2 ;; esac
+  case "$mc" in 1.*) suffix=-fabric window=background-window-glfw window_dir=fabric-names ;; 26.1*|26.2) window=background-window-glfw ;; esac
+  base="$(instance fabric)"
+  [ -d "$base/versions/fabric-loader-$FABRIC_LOADER-$mc" ] || { echo "run 'install fabric' first" >&2; exit 2; }
+  dir="$here/run/run-gametest-fabric-$mc/run-gametest-$scenario"
+  rm -rf "$dir"; mkdir -p "$dir/mods"
+  for d in versions libraries; do ln -sfn "$base/$d" "$dir/$d"; done
+  printf 'onboardAccessibility:false\nshowSubtitles:true\n' > "$dir/options.txt"
+  cp "${CLIENT_JAR:-$(one "$dist/unified-client-*$suffix.jar")}" "$(module_build server-runtime)"/installed-mods/*.jar "$dir/mods/" || return 1
+  window_mod="$(one "$root/tests/$window/build/${window_dir:-libs}/$window-*.jar")" || return 1 # never a window that could take focus
+  (cd "$dir/mods" && sha256sum -- *.jar)
+  python3 -I "$here/mclaunch.py" --instance "$dir" --version "fabric-loader-$FABRIC_LOADER-$mc" --java "$java" \
+    --username UnifiedTest --asset-cache "$asset_cache" --timeout 300 --kwin-output "${UNIFIED_TEST_OUTPUT:-HDMI-A-1}" \
+    --background-mod "$window_mod" --jvm-arg=-Djava.awt.headless=true "${sync[@]}" \
+    --jvm-arg=-Dfabric.client.gametest --jvm-arg=-Dfabric.client.gametest.modid=unified_server_runtime_test \
+    "--jvm-arg=-Dunified_server.test.scenario=$scenario" || code=$?
+  grep -hE 'SA2 .* FAIL |storage token|failed checks' "$dir/logs/latest.log" | cut -c1-240 | head -8 || true
+  echo "--- checks passed: $(grep -cE 'SA2 .* PASS ' "$dir/logs/latest.log")"
+  [ "$code" = 0 ] && grep -qF "[server-runtime] $scenario passed" "$dir/logs/latest.log"
+}
+
 start() {
   local loader="$1" scenario="$2" dir version timeout=300; dir="$(instance "$loader")"
   case "$loader/$scenario" in forge/game-*) forge_game "${scenario#game-}"; return ;;
-    neoforge/game-*) neoforge_game "${scenario#game-}"; return ;; esac
+    neoforge/game-*) neoforge_game "${scenario#game-}"; return ;;
+    fabric/game-*) fabric_game "${scenario#game-}"; return ;; esac
   [ -d "$dir/versions" ] || { echo "run 'install $loader' first" >&2; exit 2; }
   local suffix=; case "$mc" in 1.*) suffix="-$loader" ;; esac  # no universal JAR where Minecraft is obfuscated
   local client_jar="$dist/unified-client-*$suffix.jar" expected="$client_version"
@@ -381,7 +411,7 @@ start() {
   esac
 }
 
-[ "$mc" = 26.3 ] || [ "${2:-}" != fabric ] || { echo "the Fabric scenarios are 26.3 only" >&2; exit 2; }
+[ "$mc" = 26.3 ] || [ "${2:-}" != fabric ] || [ "$1" = install ] || [[ "${3:-}" == game-* ]] || { echo "the Fabric scenarios are 26.3 only" >&2; exit 2; }
 case "${1:-}" in
   install) install "${2:?loader}" ;;
   server) install_server "${2:?loader}" ;;

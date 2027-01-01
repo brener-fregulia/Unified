@@ -12,7 +12,8 @@ import net.minecraft.world.item.ItemStack;
  * null.
  */
 final class OffhandCell {
-    private static final VarHandle OFFHAND = VanillaStorage.field(Inventory.class, "offhand", NonNullList.class);
+    private static final VarHandle OFFHAND = VanillaStorage.field(Inventory.class, "offhand", "field_7544",
+            NonNullList.class);
 
     private final List<ItemStack> items;
 
