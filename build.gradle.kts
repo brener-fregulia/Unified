@@ -44,7 +44,7 @@ fun before2Calls(bytes: ByteArray): ByteArray {
  * neither is the one that prepares worlds for dedicated test servers, and two methods have other names (intermediary, compared on 2026-12-29 with both releases' mappings).
  */
 fun olderGameTestModule(version: String): File {
-    val copy = rootProject.file("build/$clientTarget/gametest-module/fabric-client-gametest-api-v1-$version+unified.3.jar")
+    val copy = rootProject.file("build/$clientTarget/gametest-module/fabric-client-gametest-api-v1-$version+unified.4.jar")
     if (copy.isFile) return copy
     // Resolved by the root project: Loom's own repositories may not be used this early.
     repositories { maven("https://maven.fabricmc.net/") { name = "FabricGameTest" } }
@@ -58,6 +58,8 @@ fun olderGameTestModule(version: String): File {
     java.util.zip.ZipFile(official).use { source ->
         java.util.zip.ZipOutputStream(part.outputStream()).use { out ->
             for (entry in source.entries()) {
+                // The copy is not what Fabric signed: an installed game checks the signature and would refuse it.
+                if (Regex("META-INF/[^/]+\\.(SF|RSA|DSA|EC)").matches(entry.name)) continue
                 var bytes = source.getInputStream(entry).readBytes()
                 if (entry.name == "fabric-client-gametest-api-v1.mixins.json") {
                     val text = bytes.decodeToString()
