@@ -665,3 +665,47 @@ qualified:** the PO requires the plan `bl-sa1` to pass first, and none of its 39
    checkout. It starts with `SA3-TCP` on 1.21.11 and resumes when run again.
 3. The server game tests and `inventorytabs` on installed NeoForge and Forge, whose JARs contain the same engine.
 4. Then BL-SA1 is closed in the backlog, the audit, the changelogs and the website, and BL-TR1 follows.
+
+## Laptop session of 2027-01-01: the BL-SA1 plan and what follows
+
+Unattended session on `laptop-brener`, from `a8a24ef0`. This section is
+updated at checkpoints; results per target are in the
+[ledger](qualification-ledger.md).
+
+### Done
+
+| Item | Commit |
+| --- | --- |
+| The governor admits by resources on the laptop, on mains power only, up to three instances | `ed6d8465` |
+| BL-TR1: Portuguese block names, with `VanillaNamesTest` | `7c7ee943` |
+| BL-MP1: `AT3-FABRIC-QUIT-PING` passes on 1.21 and 1.21.1 | `4cbc37a1`, `1a22827f` |
+| `SA3-TCP` reads the off hand where versions before 1.21.5 keep it | `7c8b5603` |
+| A timeout waiting for the tabs says what the server answered | `f271b7b6` |
+
+### The `bl-sa1` plan
+
+- `SA3-TCP` passes on Fabric 1.21 to 1.21.11, the versions BL-SA1 affected,
+  and on 26.1 to 26.2 and 26.4.
+- **26.3 failed once** (commit `7c8b5603`): after the provider was disabled
+  and enabled again, the tabs did not return on the open chest within 100
+  ticks. The contents matched in the check before it. The same step passed on
+  the other versions that day and on 26.3 on 2026-12-29. Under
+  investigation; branch `wip/tabs-first-observation-busy` has a test that
+  forces a `BUSY` answer to the first observation.
+- BL-SA1 stays open until the whole plan has passed.
+
+### How the laptop runs it
+
+- Everything is in `~/.cache/unified/`: worktree `worktrees/qual` runs the
+  plans and is never edited; `worktrees/dev` is for changes; `qual-env` sets
+  the private display and the Java versions.
+- Windows open on a private headless KWin, not on the PO's session.
+- To resume after a stop, with that KWin running:
+
+```bash
+cd ~/.cache/unified/worktrees/qual && . ~/.cache/unified/qual-env
+python3 tests/acceptance/validation_plan.py run bl-sa1 --interval 600
+```
+
+- Next queues, in order: `~/.cache/unified/make-servers-plan.sh` creates
+  `servers` and `make-clients-plan.sh` creates `clients`. Neither has run.
