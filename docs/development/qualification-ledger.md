@@ -41,12 +41,12 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | 1.21.9 | build 2<br>client 40<br>transactions 1<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>viewers 1 | build 2<br>client 21 | — |
 | 1.21.10 | build 2<br>client 40<br>TCP 6<br>transactions 2<br>viewers 2 (3 blocked)<br>(10 blocked) | build 2<br>client 22<br>TCP (1 blocked)<br>viewers 1 | build 2<br>client 21<br>TCP (1 blocked) | build 2<br>TCP 1<br>(1 blocked) |
 | 1.21.11 | build 2<br>client 40<br>TCP 6<br>transactions 2<br>viewers 5<br>(10 blocked) | build 2<br>client 22<br>TCP (1 blocked)<br>viewers 2 | build 2<br>client 8<br>TCP (1 blocked) | build 2<br>TCP 1 |
-| 26.1 | build 2<br>(10 blocked) | build 2 | build 2 | — |
-| 26.1.1 | build 2<br>(10 blocked) | build 2 | build 2 | — |
+| 26.1 | build 2<br>transactions 1<br>(10 blocked) | build 2 | build 2 | — |
+| 26.1.1 | build 2<br>transactions 1<br>(10 blocked) | build 2 | build 2 | — |
 | 26.1.2 | build 2<br>transactions 1<br>viewers 2<br>(10 blocked) | build 2<br>viewers 2 | build 2 | build 2<br>TCP 1 |
 | 26.2 | build 2<br>client 4<br>TCP 6<br>transactions 2<br>viewers 2<br>(10 blocked) | build 2<br>TCP (1 blocked)<br>viewers 2 | build 2<br>TCP (1 blocked) | build 2<br>TCP 1 |
-| 26.3 | build 2<br>client 22<br>TCP 1<br>transactions 2<br>viewers 2 | build 2<br>TCP 1<br>viewers 2 | build 2<br>client 1<br>TCP 1 | build 2<br>TCP 6<br>transactions 3 |
-| 26.4 | build 2 | build 2<br>viewers 2 | build 2 | — |
+| 26.3 | build 2<br>client 22<br>TCP 1<br>transactions 2<br>viewers 2 | build 2<br>TCP 1<br>viewers 2 | build 2<br>client 1<br>TCP 1 | build 2<br>TCP 5 (**FAIL SA4-PAPER-UNQUALIFIED**)<br>transactions 2 (**FAIL SA4-PAPER-TCP**) |
+| 26.4 | build 2<br>transactions 1 | build 2<br>viewers 2 | build 2 | — |
 | 26.4.1 | build 2<br>transactions 1<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>viewers 2 | build 2 | — |
 
 ## Recipe viewers
@@ -499,6 +499,7 @@ file has them in full.
 | Loader | State | Verdicts | Commit | Artifacts | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | fabric | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `13f43be97cc4`, `04f54f37a075`, `520d157ad8da` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
+| fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `7c8b5603` | `dd5efa07ddcb`, `a2fc3395ee11` | run-5ucazi78, 2027-01-01 16:35 |
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-26.1 (PO), 2026-12-29 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `04f54f37a075`, `520d157ad8da` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `ca0b968b6f69`, `548e1879fefa` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
@@ -508,6 +509,7 @@ file has them in full.
 | Loader | State | Verdicts | Commit | Artifacts | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | fabric | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `4f699762a46b`, `ca41ab40ec89`, `c70f9613d8e7` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
+| fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `7c8b5603` | `3ce54a5076f9`, `d87516a82084` | run-cc0o2if7, 2027-01-01 16:39 |
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-26.1.1 (PO), 2026-12-29 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `ca41ab40ec89`, `c70f9613d8e7` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `7e439229c66b`, `c29f38a9723d` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
@@ -518,6 +520,7 @@ file has them in full.
 | --- | --- | --- | --- | --- | --- |
 | fabric | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `13f04c5a989b`, `933f45c12d16`, `5fa3edd59cc4` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `bc244609` | `9e162d5ee5dc`, `64d71f955fcc` | run-kw2fstf7, 2026-12-30 16:08 |
+| fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `7c8b5603` | `5d7b8b577f30`, `c3d36973b7f6` | run-czt1z2sf, 2027-01-01 16:44 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV3-REI | `6d7d5a29` | `4ceecb3d58d4` | run-c1m12qm7, 2026-12-29 16:53 |
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-26.1.2 (PO), 2026-12-29 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `933f45c12d16`, `5fa3edd59cc4` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
@@ -536,6 +539,7 @@ file has them in full.
 | fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, TI-PLAYERLIST-TCP | `d4ab5a4c` | `af5c3eabdd23`, `80a87b2a8eff` | run-i6l962wd, 2026-12-30 15:41 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA34-VANILLA | `d4ab5a4c` | `af5c3eabdd23` | run-i6l962wd, 2026-12-30 15:41 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `6e9a8d8c` | `af5c3eabdd23`, `80a87b2a8eff` | run-khi2ha5e, 2026-12-30 16:01 |
+| fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `7c8b5603` | `71c004d06be0`, `75601216bc5f` | run-p9hlig5a, 2027-01-01 16:48 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV3-REI | `6d7d5a29` | `5857827e4aff` | run-b48hvr2u, 2026-12-29 16:46 |
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-26.2 (PO), 2026-12-29 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `e96e1dd6c60b`, `1bc5986c5d89` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
@@ -566,6 +570,8 @@ file has them in full.
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `2ed29ce7` | `27849ce5227c`, `da9f4b0777cb` | run-tgdnw5b3, 2026-12-28 14:03 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA34-VANILLA | `9725885f` | `27bfc6a9b24a` | run-27cs0fpo, 2026-12-29 11:05 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `9725885f` | `27bfc6a9b24a`, `1402f5b36c39` | run-3hr84q3b, 2026-12-29 11:19 |
+| fabric | TRANSACTION_QUALIFIED | FAIL: SA3-TCP | `7c8b5603` | `0f7ea71c732a`, `de06fa9f088a` | run-hf8c5uv4, 2027-01-01 16:52 |
+| fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `f271b7b6` | `0f7ea71c732a`, `de06fa9f088a` | run-id41k4ip, 2027-01-01 17:08 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV3-REI | `5a9b8d5b` | — | run-bbwejzz2, 2026-12-29 16:30 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `59f394b48b4c`, `876afca2022e` | two new checkouts, identical bytes, 2026-12-29 13:47 |
 | neoforge | DEDICATED_TCP_VERIFIED | FAIL: AT3-NEOFORGE-TCP | `9725885f` | `27bfc6a9b24a`, `1402f5b36c39` | run-27cs0fpo, 2026-12-29 11:05 |
@@ -582,6 +588,7 @@ file has them in full.
 | paper | DEDICATED_TCP_VERIFIED | PASS: AT3-PAPER-LUCKPERMS-278, AT3-PAPER-TCP-278, SA32-PAPER-278, SA4-PAPER-UNQUALIFIED | `dde17dc8` | `d63b724636b7`, `86ada680b96a` | run-e_wdvpp5, 2026-12-28 09:48 |
 | paper | DEDICATED_TCP_VERIFIED | PASS: SA4-PAPER-UNQUALIFIED | `bfab6723` | `27bfc6a9b24a`, `1402f5b36c39` | run-kzr4xnho, 2026-12-29 10:32 |
 | paper | DEDICATED_TCP_VERIFIED | PASS: AT3-PAPER-TCP, AT3-PAPER-TCP-277, SA4-PAPER-UNQUALIFIED | `1ad6454f` | `4f1cf911779f`, `876afca2022e` | run-5j9w1eq7, 2026-12-29 13:49 |
+| paper | DEDICATED_TCP_VERIFIED | FAIL: SA4-PAPER-UNQUALIFIED | `f271b7b6` | `0f7ea71c732a`, `de06fa9f088a` | run-9e5pxd7q, 2027-01-01 17:12 |
 | paper | TRANSACTION_QUALIFIED | BLOCKED: SA4-PAPER-TCP-278 | `dde17dc8` | — | run-evckczaw, 2026-12-28 08:50 |
 | paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP-278 | `dde17dc8` | `d63b724636b7`, `db098f5583a6`, `86ada680b96a` | run-mjzf6ymt, 2026-12-28 08:57 |
 | paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP-278 | `dde17dc8` | `d63b724636b7`, `db098f5583a6`, `86ada680b96a` | run-he7qgp2z, 2026-12-28 09:08 |
@@ -590,12 +597,14 @@ file has them in full.
 | paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP | `dde17dc8` | `d63b724636b7`, `db098f5583a6`, `86ada680b96a` | run-h9ii4rsd, 2026-12-28 10:00 |
 | paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP-278 | `9725885f` | `27bfc6a9b24a`, `db098f5583a6`, `1402f5b36c39` | run-3hr84q3b, 2026-12-29 11:19 |
 | paper | TRANSACTION_QUALIFIED | PASS: SA4-PAPER-TCP, SA4-PAPER-TCP-277 | `1ad6454f` | `4f1cf911779f`, `db098f5583a6`, `876afca2022e` | run-5j9w1eq7, 2026-12-29 13:49 |
+| paper | TRANSACTION_QUALIFIED | FAIL: SA4-PAPER-TCP | `f271b7b6` | `0f7ea71c732a`, `db098f5583a6`, `de06fa9f088a` | run-9e5pxd7q, 2027-01-01 17:12 |
 
 ### 26.4
 
 | Loader | State | Verdicts | Commit | Artifacts | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | fabric | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `7ba6948c61f1`, `be45348ba8b8`, `5fc4a23c472f` | two builds of an emptied checkout on the desktop, identical bytes, 2026-12-29 |
+| fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `7c8b5603` | `9df09be1e58d`, `9a54c874cc05` | run-tl9vwd0c, 2027-01-01 16:55 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `be45348ba8b8`, `5fc4a23c472f` | two builds of an emptied checkout on the desktop, identical bytes, 2026-12-29 |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-JEI | `c979589e` | `1ca848b12530` | packaged NeoForge game 1ca848b1, 2026-12-29 16:08. commit the JAR was built from, by the reflog of its checkout |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV4-REI | `c84c39fb` | `1ca848b12530` | installed game, REI 26.4.827, 2026-12-30 13:56. REI's own menu ends the game (IllegalAccessError on GuiGraphicsExtractor.ScissorStack), before Unified left its search alone (e3d5e3a3) |
@@ -608,6 +617,7 @@ file has them in full.
 | --- | --- | --- | --- | --- | --- |
 | fabric | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `a399d6885ce4`, `0b347bcc9ee6`, `f4fddacb35a7` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `e0c07739` | `cf4706c11a73`, `dc7dbd979787` | run-_7iz3qbe, 2026-12-30 16:05 |
+| fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `7c8b5603` | `f28f7cae9f22`, `4b2a1e31b10b` | run-xdqa_a77, 2027-01-01 17:01 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV3-REI | `5a9b8d5b` | `c530267f9aed` | run-kzs6co0z, 2026-12-29 16:36 |
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-26.4.1 (PO), 2026-12-29 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `0b347bcc9ee6`, `f4fddacb35a7` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
