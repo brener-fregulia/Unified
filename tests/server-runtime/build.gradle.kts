@@ -93,6 +93,8 @@ val scenarios = mapOf(
     "FabricDedicatedPlayerList" to listOf(qolJar),
     // CA1–3: Container Access against vanilla spawn protection and a locked chest over a real connection.
     "FabricDedicatedContainerAccess" to listOf(qolJar),
+    // BL-MP1: FastQuit and Fast IP Ping against a server in its own JVM, on every version (QuitPingScenario).
+    "FabricDedicatedQuitPing" to listOf(qolJar),
     // AT3 SC8-03: two Unified Client processes, a LAN host and a LAN guest, each with its own offline username.
     "LanHost" to listOf(qolJar),
     "LanGuest" to listOf(qolJar),
@@ -114,6 +116,8 @@ val scenarios = mapOf(
     minecraft == "26.3" || it == "NeoForgeDedicated" || it == "ForgeDedicated" && minecraft != "1.21.2" || it in setOf("Paper", "PaperNoQol") && rootProject.extra["paperTarget"] as Boolean ||
         !(it.startsWith("Paper") || it == "Sa1Paper" || it.endsWith("ForgeDedicated"))
 }
+/** The counting DNS resolver of the Fast IP Ping tests (client/fabric); the JDK finds it on the boot class path only. */
+val dnsProbe = project(":client:fabric").tasks.named<Jar>("dnsprobeJar")
 /** The JAR a game loads: the runner's frozen copy when given, else the build output. */
 fun jarFile(jar: TaskProvider<out AbstractArchiveTask>): File = when {
     jar == qolJar && frozenClientJar != null -> frozenClientJar
@@ -128,6 +132,7 @@ val fabricApiRuntime = configurations.detachedConfiguration(
 val serverMods = mapOf(
     "FabricDedicated" to true,
     "FabricDedicatedSa3" to true,
+    "FabricDedicatedQuitPing" to true,
     "FabricDedicatedNoCompanion" to false,
     "FabricDedicatedVanilla" to true,
     "FabricDedicatedPlayerList" to false,
@@ -355,6 +360,9 @@ loom {
                 if (name == "FabricDedicatedSa3" || name == "PaperSa4" || name == "Sa3Guest") {
                     programArgs("--username", if (name == "Sa3Guest") "Sa3Guest" else "Sa3Host")
                 }
+                if (name == "FabricDedicatedQuitPing") {
+                    vmArg("-Xbootclasspath/a:" + dnsProbe.get().archiveFile.get().asFile.absolutePath)
+                }
                 if (name == "PaperSa4") {
                     property("unified_server.test.sa4.fixture", sa4PaperJar.get().archiveFile.get().asFile.absolutePath)
                 }
@@ -421,6 +429,9 @@ scenarios.forEach { (name, jars) ->
         }
         if (name == "PaperLuckperms") {
             dependsOn(downloadLuckPerms)
+        }
+        if (name == "FabricDedicatedQuitPing") {
+            dependsOn(dnsProbe)
         }
         if (name == "PaperSa4") {
             dependsOn(sa4PaperJar)

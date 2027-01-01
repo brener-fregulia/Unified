@@ -293,6 +293,14 @@ public final class ServerRuntimeGameTest implements FabricClientGameTest {
             process = null;
             return;
         }
+        if ("FabricDedicatedQuitPing".equals(System.getProperty("unified_server.test.scenario"))) {
+            try (ServerProcess server = ServerProcess.startFabric(install, dir, mods, port)) {
+                use(server);
+                new QuitPingScenario(this, server).run(port);
+            }
+            process = null;
+            return;
+        }
         if (playerList) {
             // BUG-TI-01: a real multiplayer connection, where vanilla shows the Player List for a single player.
             try (ServerProcess server = ServerProcess.startFabric(install, dir, mods, port)) {

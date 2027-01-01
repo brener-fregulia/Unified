@@ -834,6 +834,31 @@
       "client_mod": false
     },
     {
+      "id": "AT3-FABRIC-QUIT-PING",
+      "kind": "game",
+      "task": ":tests:server-runtime:runGameTestFabricDedicatedQuitPing",
+      "module": "tests/server-runtime",
+      "expected": "PASS",
+      "network": "dedicated-tcp",
+      "references": [
+        "FQ-07",
+        "FIP-05",
+        "BL-MP1: the checks of AT3-FABRIC-MULTIPLAYER against a server in its own JVM, with the packaged client",
+        "docs/optimizations/specifications/fastquit-v1.md",
+        "docs/optimizations/specifications/fast-ip-ping-v1.md"
+      ],
+      "suites": [
+        "at3"
+      ],
+      "fixture": "fabric-26.3",
+      "fixture_role": "server",
+      "server": "fabric-process-26.3",
+      "offline_inputs": [
+        "tests/server-runtime/build/fabric-server/26.3-0.20.1/fabric-server-launch.jar",
+        "tests/server-runtime/build/fabric-server/26.3-0.20.1/server.jar"
+      ]
+    },
+    {
       "id": "AT3-FABRIC-MULTIPLAYER",
       "kind": "game",
       "task": ":client:fabric:runGameTestMultiplayer",
