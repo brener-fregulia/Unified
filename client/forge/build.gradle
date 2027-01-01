@@ -113,8 +113,9 @@ sourceSets {
     }
     // The shared client game tests (26.3, 1.21.11): the NeoForge project's facade, with Forge's form of the files that name it.
     gameTest {
-        java.srcDirs = [file('src/gameTest/java'), eraTests, legacy
-            ? adapters('client/forge-gametest') : file('src/gameTestSync26/java')]
+        // Fabric's client game tests send a synchronization payload since 26.2; 26.1 has none, like 1.21.11.
+        java.srcDirs = [file('src/gameTest/java'), eraTests, legacy ? adapters('client/forge-gametest')
+            : mc.startsWith('26.1') ? new File(root, 'targets/mc1_21_11/client/forge-gametest') : file('src/gameTestSync26/java')]
         if (legacy) layer(java, 'client/forge-test-java')
         if (!glfw) java.srcDir('src/runtimeTestSdl/java')
         java.srcDir(sharedFacade)
@@ -218,7 +219,8 @@ tasks.register('gameTestJar', Jar) {
     archiveVersion = '0.0.0'
     destinationDirectory = layout.buildDirectory.dir('test-libs')
     from sourceSets.gameTest.output
-    from(scenarios) { exclude 'unified/test/background/mixin/**' }
+    // 26.1 to 26.2 take the GLFW Mixin as it is; the other targets have Forge's own form of it.
+    from(scenarios) { if (!glfw || legacy) exclude 'unified/test/background/mixin/**' }
     filesMatching('*.mixins.json') { filter { it.replace('"JAVA_25"', '"JAVA_21"') } }
     manifest.attributes('MixinConfigs': 'fabric-client-gametest-api-v1.mixins.json,qol_unified_dev.mixins.json,unified_test_background.mixins.json')
 }
