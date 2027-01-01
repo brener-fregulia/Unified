@@ -353,6 +353,7 @@ file has them in full.
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS | `d83c11e6` | `d513b469806e` | run-jumxcs1i, 2026-12-28 15:36 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-INTEGRATED-COMPANION, AT3-INTEGRATED-HOST, AT3-INTEGRATED-VANILLA, AT3-LAN | `1dd1bb12` | `90e61c78299a`, `0e87f701ffbc` | run-eiu9g56q, 2026-12-30 15:11 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: installed Sa2Fabric, installed Sa3Storage | `83640e71` | `32a3b3e79f4d` | installed Fabric game, settings.sh, 2027-01-01 (BL-SA1), 2027-01-01 13:19. Single player, one JVM; no server. |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS, SA2-FABRIC, SA3-STORAGE | `6a4138a0` | `b8cd026d19a4` | run-o3phesmk, 2027-01-01 17:45 |
 | fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, TI-PLAYERLIST-TCP | `1dd1bb12` | `90e61c78299a`, `0e87f701ffbc` | run-eiu9g56q, 2026-12-30 15:11 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA34-VANILLA | `1dd1bb12` | `90e61c78299a` | run-eiu9g56q, 2026-12-30 15:11 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `ed6d8465` | `32a3b3e79f4d`, `cc4a0d5c14a6` | run-djh9vzvt, 2027-01-01 15:21 |
@@ -390,6 +391,7 @@ file has them in full.
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SOUND, AT2-ARMOR, AT2-CONFIG, AT2-CONFIG-CORRUPT, AT2-CONFIG-NEWER, AT2-EFFECT, AT2-FAST-PING, AT2-MODMENU, AT2-MODMENU-PACKAGED, AT2-MOUSE, AT2-SETTINGS, AT2-SOUND-RESTART, AT2-STATS, AT2-TABS, AT2-TOOLTIP, AT2-UNIFIED-SEARCH, AT2-ZOOM, CA-ACCESS, CH2-COEXIST, CH2-CONTROL, ED-DEBUG, IS1-SORT, LO-OVERLAY, SA2-FABRIC, SA3-STORAGE, SA33-IPN | `b0569ebd` | `2a0e117d0a9c` | run-46em3kle, 2026-12-28 11:03 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-INTEGRATED-COMPANION, AT3-INTEGRATED-VANILLA, AT3-LAN | `604e953c` | `2a0e117d0a9c`, `eb9010e8e27c` | run-phyb4hno, 2026-12-28 11:23 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: installed Sa2Fabric, installed Sa3Storage | `83640e71` | `7e783320aca4` | installed Fabric game, settings.sh, 2027-01-01 (BL-SA1), 2027-01-01 13:19. Single player, one JVM; no server. |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS, SA2-FABRIC, SA3-STORAGE | `6a4138a0` | `0c33d0559c0b` | run-8_bqpi4_, 2027-01-01 17:41 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `ed6d8465` | `9c87e6044a2f`, `2d868183606f` | run-t9vbclg7, 2027-01-01 15:08 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-REI | `0b0e1ea5` | `2a0e117d0a9c` | run-1nqj8iap, 2026-12-28 10:36 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE | `b0569ebd` | `2a0e117d0a9c` | run-46em3kle, 2026-12-28 11:03 |
@@ -421,6 +423,7 @@ file has them in full.
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-LAN | `604e953c` | `83d77e371c22` | run-ypn3taj9, 2026-12-28 11:26 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-INTEGRATED-COMPANION, AT3-INTEGRATED-HOST, AT3-INTEGRATED-VANILLA, AT3-LAN | `7dcee50f` | `cbdeacf0cc9f`, `d683231bac8e` | run-vgoutfjy, 2026-12-30 14:56 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: installed Sa2Fabric, installed Sa3Storage | `83640e71` | `5f197b4356da` | installed Fabric game, settings.sh, 2027-01-01 (BL-SA1), 2027-01-01 13:19. Single player, one JVM; no server. |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS, SA2-FABRIC, SA3-STORAGE | `6a4138a0` | `2c334ed2edc1` | run-lclocf62, 2027-01-01 17:36 |
 | fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, TI-PLAYERLIST-TCP | `7dcee50f` | `cbdeacf0cc9f`, `d683231bac8e` | run-vgoutfjy, 2026-12-30 14:56 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA34-VANILLA | `7dcee50f` | `cbdeacf0cc9f` | run-vgoutfjy, 2026-12-30 14:56 |
 | fabric | TRANSACTION_QUALIFIED | FAIL: SA3-TCP | `6e9a8d8c` | `cbdeacf0cc9f`, `d683231bac8e` | run-e1qj3eoc, 2026-12-30 16:00 |
@@ -460,6 +463,8 @@ file has them in full.
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-INTEGRATED-COMPANION, AT3-INTEGRATED-HOST, AT3-INTEGRATED-VANILLA | `4670df07` | — | run-c14q1zry, 2026-12-30 14:44. a power cut ended the run without results.json; the verdicts are from its log |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-LAN | `1d12fc6f` | `1ec15234ce09` | run-pzv34_bz, 2026-12-30 14:44 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: installed Sa2Fabric, installed Sa3Storage | `83640e71` | `8ebcaac33f86` | installed Fabric game, settings.sh, 2027-01-01 (BL-SA1), 2027-01-01 13:19. Single player, one JVM; no server. |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS, SA2-FABRIC, SA3-STORAGE | `6a4138a0` | `1d9e61516bfc` | run-vydm8gu3, 2027-01-01 17:31 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: installed Sa2Fabric, installed Sa3Storage | `7dec5258` | `1d9e61516bfc` | installed Fabric game, settings.sh, laptop, 2027-01-01 (BL-SA1), 2027-01-01 17:50. Single player, one JVM; no server. |
 | fabric | DEDICATED_TCP_VERIFIED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, TI-PLAYERLIST-TCP | `c744d8bc` | — | run-9ixx9610, 2026-12-28 08:52 |
 | fabric | DEDICATED_TCP_VERIFIED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, TI-PLAYERLIST-TCP | `c84c39fb` | — | run-mqtj5kff, 2026-12-30 13:35 |
 | fabric | DEDICATED_TCP_VERIFIED | PASS: TI-PLAYERLIST-TCP; FAIL: AT3-FABRIC-TCP | `4670df07` | — | run-c14q1zry, 2026-12-30 14:44. a power cut ended the run without results.json, so the verdicts are from its log; the failure is the BUSY answer fixed in 6996ce77 |
