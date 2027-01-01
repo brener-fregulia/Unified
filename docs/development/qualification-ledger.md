@@ -16,12 +16,12 @@ NeoForge is **beta** (upstream has no stable build) for 1.21.2 (21.2.1-beta), 1.
 Q-BETA, 2026-12-30. **REI on NeoForge 26.2 to 26.4.1** runs without Unified Search inside it (Q-REI, 2026-12-30): there
 the REI scenario checks REI's own search, Unified's explanation and everything else.
 **Fixtures.** Since 2026-12-30 every Fabric and Paper fixture exists. An older BLOCKED entry "missing fixture fabric-…" or
-"paper-…" therefore means *not run yet*; for NeoForge and Forge outside 26.3 the fixtures are still missing (PO).
-**Open defects and test gaps.** `SA3-TCP` fails on Fabric 1.21.10 and 1.21.11 because of BL-SA1, which concerns every installed
-Fabric game before 26.1. The correction of 2027-01-01 (83640e71) is shown in single player only; no server ran with it ([backlog](technical-backlog.md#a15-shulker-access-on-installed-fabric-games-before-261)). Passes of
+"paper-…" therefore means *not run yet*. The PO created the NeoForge and Forge fixtures on the laptop on 2027-01-01.
+**Open defects and test gaps.** `SA3-TCP` failed on Fabric 1.21.10 and 1.21.11 because of BL-SA1, which concerned every installed
+Fabric game before 26.1. It is corrected since 2027-01-01 (83640e71) and passes there; the plan `bl-sa1` repeats it on every version ([backlog](technical-backlog.md#a15-shulker-access-on-installed-fabric-games-before-261)). Passes of
 Shulker Access and Inventory Tabs from before that date on Fabric before 26.1 come from the development launch, which does not show it.
-`AT3-FABRIC-MULTIPLAYER` on 1.21 and 1.21.1 is a gap of the test, not a product failure: the case answers BLOCKED there since
-2026-12-30 (BL-MP1, [backlog](technical-backlog.md#a14-fastquit-and-fast-ip-ping-against-a-dedicated-server-before-1212)).
+`AT3-FABRIC-MULTIPLAYER` is not applicable on 1.21 and 1.21.1: `AT3-FABRIC-QUIT-PING` makes the same checks there with a server in its own process
+(BL-MP1, [backlog](technical-backlog.md#a14-fastquit-and-fast-ip-ping-against-a-dedicated-server-before-1212)). Entries from before 2027-01-01 show the old verdicts.
 
 ## Summary
 
@@ -29,8 +29,8 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 
 | Minecraft | Fabric | NeoForge | Forge | Paper |
 | --- | --- | --- | --- | --- |
-| 1.21 | build 2<br>client 11<br>viewers 3<br>(10 blocked) | build 2<br>viewers 2 | build 2<br>client 21 | build 2<br>(1 blocked) |
-| 1.21.1 | build 2<br>client 15<br>TCP 5 (**FAIL AT3-FABRIC-MULTIPLAYER**)<br>transactions 1<br>viewers 6<br>(10 blocked) | build 2<br>client 22<br>TCP (1 blocked)<br>viewers 4 | build 2<br>client 21<br>TCP (1 blocked)<br>viewers 1 | build 2<br>TCP 1<br>(1 blocked) |
+| 1.21 | build 2<br>client 11<br>TCP 1<br>viewers 3<br>(10 blocked) | build 2<br>viewers 2 | build 2<br>client 21 | build 2<br>(1 blocked) |
+| 1.21.1 | build 2<br>client 15<br>TCP 6 (**FAIL AT3-FABRIC-MULTIPLAYER**)<br>transactions 1<br>viewers 6<br>(10 blocked) | build 2<br>client 22<br>TCP (1 blocked)<br>viewers 4 | build 2<br>client 21<br>TCP (1 blocked)<br>viewers 1 | build 2<br>TCP 1<br>(1 blocked) |
 | 1.21.2 | build 2<br>client 10<br>viewers 1<br>(10 blocked) | build 2<br>viewers 1 | — | — |
 | 1.21.3 | build 2<br>client 10<br>viewers 1<br>(10 blocked) | build 2<br>viewers 1 | build 2<br>client 21 | build 2<br>(1 blocked) |
 | 1.21.4 | build 2<br>client 14<br>TCP 6<br>transactions 1 (1 blocked)<br>viewers 1<br>(10 blocked) | build 2<br>client 22<br>TCP (1 blocked)<br>viewers 1 | build 2<br>client 21<br>TCP (1 blocked) | build 2<br>TCP 1<br>(1 blocked) |
@@ -38,9 +38,9 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | 1.21.6 | build 2<br>client 10<br>viewers 1<br>(10 blocked) | build 2<br>client 22<br>viewers 1 | build 2<br>client 21 | build 2<br>(1 blocked) |
 | 1.21.7 | build 2<br>client 10<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>viewers 1 | build 2<br>client 21 | build 2<br>(1 blocked) |
 | 1.21.8 | build 2<br>client 39 (1 blocked)<br>TCP 6<br>transactions 1<br>viewers 2 (3 blocked)<br>(10 blocked) | build 2<br>client 22<br>TCP (1 blocked)<br>viewers 1 | build 2<br>client 21<br>TCP (1 blocked) | build 2<br>TCP 1<br>(1 blocked) |
-| 1.21.9 | build 2<br>client 40<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>viewers 1 | build 2<br>client 21 | — |
-| 1.21.10 | build 2<br>client 40<br>TCP 6<br>transactions 1 (**FAIL SA3-TCP**)<br>viewers 2 (3 blocked)<br>(10 blocked) | build 2<br>client 22<br>TCP (1 blocked)<br>viewers 1 | build 2<br>client 21<br>TCP (1 blocked) | build 2<br>TCP 1<br>(1 blocked) |
-| 1.21.11 | build 2<br>client 40<br>TCP 6<br>transactions 1 (**FAIL SA3-TCP**)<br>viewers 5<br>(10 blocked) | build 2<br>client 22<br>TCP (1 blocked)<br>viewers 2 | build 2<br>client 8<br>TCP (1 blocked) | build 2<br>TCP 1 |
+| 1.21.9 | build 2<br>client 40<br>transactions 1<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>viewers 1 | build 2<br>client 21 | — |
+| 1.21.10 | build 2<br>client 40<br>TCP 6<br>transactions 2<br>viewers 2 (3 blocked)<br>(10 blocked) | build 2<br>client 22<br>TCP (1 blocked)<br>viewers 1 | build 2<br>client 21<br>TCP (1 blocked) | build 2<br>TCP 1<br>(1 blocked) |
+| 1.21.11 | build 2<br>client 40<br>TCP 6<br>transactions 2<br>viewers 5<br>(10 blocked) | build 2<br>client 22<br>TCP (1 blocked)<br>viewers 2 | build 2<br>client 8<br>TCP (1 blocked) | build 2<br>TCP 1 |
 | 26.1 | build 2<br>(10 blocked) | build 2 | build 2 | — |
 | 26.1.1 | build 2<br>(10 blocked) | build 2 | build 2 | — |
 | 26.1.2 | build 2<br>transactions 1<br>viewers 2<br>(10 blocked) | build 2<br>viewers 2 | build 2 | build 2<br>TCP 1 |
@@ -100,6 +100,7 @@ file has them in full.
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SETTINGS, AT2-CHAT, AT2-INVENTORY-SEARCH, AT2-TABS, AT2-TARGET, AT2-TOOLTIP, AT2-UNIFIED-SEARCH, ED-DEBUG | `45141d81` | `371500f43e1d` | run-hejxron3, 2026-12-29 09:31 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-MOUSE | `de9c9705` | `dd77357ba5df` | run-zuzns0a6, 2026-12-29 16:06 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: installed Sa2Fabric, installed Sa3Storage | `2fa7b9d8` | `95ee683615b6` | installed Fabric game, settings.sh, 2027-01-01 (BL-SA1), 2027-01-01 13:19. Single player, one JVM; no server. |
+| fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-QUIT-PING | `4cbc37a1` | `248315a522d0`, `1f9f7bdf8004` | run-kxbi6gt9, 2027-01-01 15:09 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE, RV3-REI | `a30bd4e5` | `371500f43e1d` | run-fpptxs5e, 2026-12-29 09:54 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-EMI | `de9c9705` | `dd77357ba5df` | run-zuzns0a6, 2026-12-29 16:06 |
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-1.21 (PO), 2026-12-29 |
@@ -137,6 +138,7 @@ file has them in full.
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: installed Sa2Fabric, installed Sa3Storage | `2fa7b9d8` | `e1e9c7e52c07` | installed Fabric game, settings.sh, 2027-01-01 (BL-SA1), 2027-01-01 13:19. Single player, one JVM; no server. |
 | fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-NO-COMPANION, AT3-FABRIC-VANILLA, TI-PLAYERLIST-TCP; FAIL: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-TCP, CA-TCP | `c11a1db5` | `3804a0c7bbc6`, `6182cc2c50a1` | run-nj4b8e1x, 2026-12-30 15:25 |
 | fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-TCP, CA-TCP; FAIL: AT3-FABRIC-MULTIPLAYER | `334615d8` | `3804a0c7bbc6`, `6182cc2c50a1` | run-7rjo4co_, 2026-12-30 15:34 |
+| fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-QUIT-PING | `4cbc37a1` | `b5795637ba6a`, `9e5224ce4d2c` | run-qite6npw, 2027-01-01 15:00 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA34-VANILLA | `c11a1db5` | `3804a0c7bbc6` | run-nj4b8e1x, 2026-12-30 15:25 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV3-JEI-REI, RV3-JEI-REPLACED, RV3-NONE, RV3-REI | `81c8365f` | `bbff2f2557bf` | run-rymmkj33, 2026-12-29 09:44 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV3-NONE, RV3-REI, RV4-EMI | `4c4829be` | `36c8388a0b42` | run-gg29fza8, 2026-12-29 13:18 |
@@ -378,6 +380,7 @@ file has them in full.
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SOUND, AT2-ARMOR, AT2-CONFIG, AT2-CONFIG-CORRUPT, AT2-CONFIG-NEWER, AT2-EFFECT, AT2-FAST-PING, AT2-MODMENU, AT2-MODMENU-PACKAGED, AT2-MOUSE, AT2-SETTINGS, AT2-SOUND-RESTART, AT2-STATS, AT2-TABS, AT2-TOOLTIP, AT2-UNIFIED-SEARCH, AT2-ZOOM, CA-ACCESS, CH2-COEXIST, CH2-CONTROL, ED-DEBUG, IS1-SORT, LO-OVERLAY, SA2-FABRIC, SA3-STORAGE, SA33-IPN | `b0569ebd` | `2a0e117d0a9c` | run-46em3kle, 2026-12-28 11:03 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-INTEGRATED-COMPANION, AT3-INTEGRATED-VANILLA, AT3-LAN | `604e953c` | `2a0e117d0a9c`, `eb9010e8e27c` | run-phyb4hno, 2026-12-28 11:23 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: installed Sa2Fabric, installed Sa3Storage | `83640e71` | `7e783320aca4` | installed Fabric game, settings.sh, 2027-01-01 (BL-SA1), 2027-01-01 13:19. Single player, one JVM; no server. |
+| fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `ed6d8465` | `9c87e6044a2f`, `2d868183606f` | run-t9vbclg7, 2027-01-01 15:08 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-REI | `0b0e1ea5` | `2a0e117d0a9c` | run-1nqj8iap, 2026-12-28 10:36 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE | `b0569ebd` | `2a0e117d0a9c` | run-46em3kle, 2026-12-28 11:03 |
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-1.21.9 (PO), 2026-12-29 |
@@ -411,6 +414,7 @@ file has them in full.
 | fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, TI-PLAYERLIST-TCP | `7dcee50f` | `cbdeacf0cc9f`, `d683231bac8e` | run-vgoutfjy, 2026-12-30 14:56 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA34-VANILLA | `7dcee50f` | `cbdeacf0cc9f` | run-vgoutfjy, 2026-12-30 14:56 |
 | fabric | TRANSACTION_QUALIFIED | FAIL: SA3-TCP | `6e9a8d8c` | `cbdeacf0cc9f`, `d683231bac8e` | run-e1qj3eoc, 2026-12-30 16:00 |
+| fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `ed6d8465` | `486e62378640`, `978ac9b8726c` | run-g17tsr3o, 2027-01-01 14:55 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE; BLOCKED: RV3-JEI, RV3-JEI-REI, RV3-JEI-REPLACED | `30f58435` | `83d77e371c22` | run-tfhqx2y1, 2026-12-28 10:08 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE, RV3-REI | `c5ac8ddf` | `83d77e371c22` | run-my9hua48, 2026-12-28 10:18 |
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-1.21.10 (PO), 2026-12-29 |
@@ -454,6 +458,7 @@ file has them in full.
 | fabric | TRANSACTION_QUALIFIED | BLOCKED: SA34-VANILLA | `c84c39fb` | — | run-mqtj5kff, 2026-12-30 13:35 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA34-VANILLA | `4670df07` | — | run-c14q1zry, 2026-12-30 14:44. a power cut ended the run without results.json; the verdict is from its log |
 | fabric | TRANSACTION_QUALIFIED | FAIL: SA3-TCP | `8ce987ef` | `1ec15234ce09`, `f5a42f84d335` | run-hl1jmnhg, 2026-12-30 15:59 |
+| fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `ed6d8465` | `c32fac45ec43`, `64792a6425e6` | run-nr7irri_, 2027-01-01 14:49 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI-REI, RV3-REI | `051fb631` | `843374fbe377` | run-zpsut7_n, 2026-12-27 12:33 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV3-JEI-REI, RV3-REI | `051fb631` | `843374fbe377` | run-bs98bi8d, 2026-12-27 13:03 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV3-JEI-REI, RV3-JEI-REPLACED, RV3-NONE, RV3-REI | `c744d8bc` | `843374fbe377` | run-6fm5uyqc, 2026-12-28 09:08 |

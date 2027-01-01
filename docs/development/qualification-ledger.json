@@ -9,12 +9,12 @@
   "Q-BETA, 2026-12-30. **REI on NeoForge 26.2 to 26.4.1** runs without Unified Search inside it (Q-REI, 2026-12-30): there",
   "the REI scenario checks REI's own search, Unified's explanation and everything else.",
   "**Fixtures.** Since 2026-12-30 every Fabric and Paper fixture exists. An older BLOCKED entry \"missing fixture fabric-…\" or",
-  "\"paper-…\" therefore means *not run yet*; for NeoForge and Forge outside 26.3 the fixtures are still missing (PO).",
-  "**Open defects and test gaps.** `SA3-TCP` fails on Fabric 1.21.10 and 1.21.11 because of BL-SA1, which concerns every installed",
-  "Fabric game before 26.1. The correction of 2027-01-01 (83640e71) is shown in single player only; no server ran with it ([backlog](technical-backlog.md#a15-shulker-access-on-installed-fabric-games-before-261)). Passes of",
+  "\"paper-…\" therefore means *not run yet*. The PO created the NeoForge and Forge fixtures on the laptop on 2027-01-01.",
+  "**Open defects and test gaps.** `SA3-TCP` failed on Fabric 1.21.10 and 1.21.11 because of BL-SA1, which concerned every installed",
+  "Fabric game before 26.1. It is corrected since 2027-01-01 (83640e71) and passes there; the plan `bl-sa1` repeats it on every version ([backlog](technical-backlog.md#a15-shulker-access-on-installed-fabric-games-before-261)). Passes of",
   "Shulker Access and Inventory Tabs from before that date on Fabric before 26.1 come from the development launch, which does not show it.",
-  "`AT3-FABRIC-MULTIPLAYER` on 1.21 and 1.21.1 is a gap of the test, not a product failure: the case answers BLOCKED there since",
-  "2026-12-30 (BL-MP1, [backlog](technical-backlog.md#a14-fastquit-and-fast-ip-ping-against-a-dedicated-server-before-1212))."
+  "`AT3-FABRIC-MULTIPLAYER` is not applicable on 1.21 and 1.21.1: `AT3-FABRIC-QUIT-PING` makes the same checks there with a server in its own process",
+  "(BL-MP1, [backlog](technical-backlog.md#a14-fastquit-and-fast-ip-ping-against-a-dedicated-server-before-1212)). Entries from before 2027-01-01 show the old verdicts."
  ],
  "entries": [
   {
@@ -109,6 +109,23 @@
     ]
    },
    "note": "Single player, one JVM; no server."
+  },
+  {
+   "minecraft": "1.21",
+   "loader": "fabric",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "4cbc37a139fa",
+   "date": "2027-01-01 15:09",
+   "evidence": "run-kxbi6gt9",
+   "artifacts": {
+    "unified-client-1.21.0-alpha.1-SNAPSHOT-fabric.jar": "248315a522d06d5336cff5b7c3abf4ae80d85c96b6222f07e3b350c42b5823a9",
+    "unified-server-1.21.0-alpha.1-SNAPSHOT-fabric.jar": "1f9f7bdf8004716fa681debd48866f8c84bdd373a440af8ca2c07228ca892f96"
+   },
+   "results": {
+    "PASS": [
+     "AT3-FABRIC-QUIT-PING"
+    ]
+   }
   },
   {
    "minecraft": "1.21",
@@ -704,6 +721,23 @@
     ],
     "FAIL": [
      "AT3-FABRIC-MULTIPLAYER"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.1",
+   "loader": "fabric",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "4cbc37a139fa",
+   "date": "2027-01-01 15:00",
+   "evidence": "run-qite6npw",
+   "artifacts": {
+    "unified-client-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "b5795637ba6a93b8b2aada37fb6cc50a1577d1641fd69943292c82e19b75b86b",
+    "unified-server-1.21.1.0-alpha.1-SNAPSHOT-fabric.jar": "9e5224ce4d2c9bc05ccf3aedd4d35ec2aa90b2730ab8bd18d09af753f363b52c"
+   },
+   "results": {
+    "PASS": [
+     "AT3-FABRIC-QUIT-PING"
     ]
    }
   },
@@ -4513,6 +4547,23 @@
   {
    "minecraft": "1.21.9",
    "loader": "fabric",
+   "state": "TRANSACTION_QUALIFIED",
+   "commit": "ed6d8465c8ba",
+   "date": "2027-01-01 15:08",
+   "evidence": "run-t9vbclg7",
+   "artifacts": {
+    "unified-client-1.21.9.0-alpha.1-SNAPSHOT-fabric.jar": "9c87e6044a2feaa5f832ca462a2f7283240002e567d054792342ecc2d1f3bcdf",
+    "unified-server-1.21.9.0-alpha.1-SNAPSHOT-fabric.jar": "2d868183606f30990fc2a398a5d49a74169b1b015a15723bc0354beafec6e44b"
+   },
+   "results": {
+    "PASS": [
+     "SA3-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.9",
+   "loader": "fabric",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "0b0e1ea54ac6",
    "date": "2026-12-28 10:36",
@@ -5083,6 +5134,23 @@
    },
    "results": {
     "FAIL": [
+     "SA3-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.10",
+   "loader": "fabric",
+   "state": "TRANSACTION_QUALIFIED",
+   "commit": "ed6d8465c8ba",
+   "date": "2027-01-01 14:55",
+   "evidence": "run-g17tsr3o",
+   "artifacts": {
+    "unified-client-1.21.10.0-alpha.1-SNAPSHOT-fabric.jar": "486e62378640d7665d1621921b8f77123a95952dbd9fce93a9e5ef2b40c85b5c",
+    "unified-server-1.21.10.0-alpha.1-SNAPSHOT-fabric.jar": "978ac9b8726c06bc13f691096829013d30308a65a0ae596b88f8b123da0a2f44"
+   },
+   "results": {
+    "PASS": [
      "SA3-TCP"
     ]
    }
@@ -5822,6 +5890,23 @@
    },
    "results": {
     "FAIL": [
+     "SA3-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.11",
+   "loader": "fabric",
+   "state": "TRANSACTION_QUALIFIED",
+   "commit": "ed6d8465c8ba",
+   "date": "2027-01-01 14:49",
+   "evidence": "run-nr7irri_",
+   "artifacts": {
+    "unified-client-1.21.11.0-alpha.1-SNAPSHOT-fabric.jar": "c32fac45ec43a5b047633d803dc195dbcb0eb5de404ddc39093ad8c0fe557ff7",
+    "unified-server-1.21.11.0-alpha.1-SNAPSHOT-fabric.jar": "64792a6425e62577938ba3dd007a81512807c94f612c9f5f92773cb2648436b6"
+   },
+   "results": {
+    "PASS": [
      "SA3-TCP"
     ]
    }

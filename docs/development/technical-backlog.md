@@ -120,7 +120,7 @@ Nothing listed here is implemented unless its row says so.
 | BL-SC8b | UX | Authoritative Shulker summary icons are plain items (the server sends ids, no components): no enchantment glint, potion colour or custom model | Known limitation (SC8) | Pending | [§A12](#a12-server-companion-follow-ups) |
 | BL-ED1 | UX | Enhanced Debug metric groups have no title on Minecraft 26.3 (26.3 debug groups take no title or accent; the first line names the metric) | Recorded by the PO 2026-12-22 as a remaining item | Pending | [Enhanced Debug §12](../qol/specifications/enhanced-debug-v1.md#12-remaining-items), [§A13](#a13-enhanced-debug-remaining-items) |
 | BL-SC9 | Bug (CI) | Server workflow: the "Server game tests" step ends in failure after about 30 minutes (run 50820350468, 2026-12-21) | Recorded by the PO 2026-12-22: **must be resolved before release** | **Done** 2026-12-22 (`6925132`; hosted run 51068875410 green) | [§A13](#a13-enhanced-debug-remaining-items) |
-| BL-MP1 | Bug (tests) | `AT3-FABRIC-MULTIPLAYER` cannot run on 1.21 and 1.21.1: Fabric's game-test module starts no in-process dedicated server there; the case answers BLOCKED | Found 2026-12-30 | Pending | [§A14](#a14-fastquit-and-fast-ip-ping-against-a-dedicated-server-before-1212) |
+| BL-MP1 | Bug (tests) | `AT3-FABRIC-MULTIPLAYER` cannot run on 1.21 and 1.21.1: Fabric's game-test module starts no in-process dedicated server there; the case answers BLOCKED | Found 2026-12-30 | **Resolved** 2027-01-01: `AT3-FABRIC-QUIT-PING` makes the same checks with the packaged client and a server in its own process; the old case is NOT_APPLICABLE on those two versions | [§A14](#a14-fastquit-and-fast-ip-ping-against-a-dedicated-server-before-1212) |
 | BL-SA1 | Bug | **Shulker Access refuses every storage on installed Fabric games of Minecraft 1.21 to 1.21.11** (nothing is moved or lost): it found the game's fields by names that only development launches have there | Found 2026-12-30. **Corrected in the code on 2027-01-01** (`83640e71`) and verified in single player on installed games | **Open, before REL1**, until the plan `bl-sa1` passes (dedicated servers, Paper, 26.x) | [§A15](#a15-shulker-access-on-installed-fabric-games-before-261) |
 | BL-SA2 | Research | Before Minecraft 1.21.2, when the server alone changes the cursor of an open menu, the client keeps the old menu counter (vanilla), so Shulker Access refuses requests as STALE until the next full update. Nothing is written. Seen with raw test requests; whether a player can notice it was not tested | Found 2027-01-01 | Pending | `Sa2FabricScenario.duplicateAndReusedIds` |
 | BL-TR1 | Translation | The Portuguese client texts call the Ender Chest "baú do End" and "baú do Ender", and the trial spawner "gerador de desafios"; Minecraft's own names are "Baú de Ender" and "Gerador do Desafio". The website uses Minecraft's names since 2026-12-31 | Found 2026-12-31 | **Corrected** 2027-01-01. The cause was Unified's own text files; Minecraft's translations, lookup, mappings and resource packs were never involved. They also said "baús do Fim" and "shulker boxes". `VanillaNamesTest` compares every Portuguese text whose English form names one of five blocks with Minecraft's name | `assets/*/lang/pt_br.json` |
@@ -642,6 +642,12 @@ On 1.21 and 1.21.1 the tests use that module's 1.21.4 build without the class th
 (run-7rjo4co_, 1.21.1). The case now answers BLOCKED there. It is a gap of the test, not a defect of Unified; the two
 features' own scenarios pass on 1.21 and 1.21.1. Closing it needs either a small test Mixin that keeps the created
 world for the server, or the same checks against a server in its own process.
+
+**Resolved 2027-01-01** the second way: `AT3-FABRIC-QUIT-PING` (`QuitPingScenario`) runs on every version with the packaged
+client and a real Fabric server process. It keeps every check of the old case: status pings by address and host name, no
+reverse lookup with Fast IP Ping and one without it, and two rounds of joining and leaving with FastQuit that track no
+local save while the server keeps the world. It passes on 1.21.1 and 1.21. `AT3-FABRIC-MULTIPLAYER` answers
+NOT_APPLICABLE on those two versions and names it; nothing in the game or the features changed.
 
 ## A15. Shulker Access on installed Fabric games before 26.1
 

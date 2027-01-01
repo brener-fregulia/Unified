@@ -860,6 +860,10 @@
     },
     {
       "id": "AT3-FABRIC-MULTIPLAYER",
+      "not_applicable": {
+        "minecraft": ["1.21", "1.21.1"],
+        "reason": "Fabric's game-test module starts no server inside the game before 1.21.2 (BL-MP1); AT3-FABRIC-QUIT-PING makes the same checks against a server in its own process"
+      },
       "kind": "game",
       "task": ":client:fabric:runGameTestMultiplayer",
       "module": "client/fabric",

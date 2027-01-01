@@ -1123,6 +1123,13 @@ def artifact_target(name):
     return match.group(1) if match else None
 
 
+def excluded(case):
+    """Why a case cannot exist on its target, from its own "not_applicable" record, or None. The reason names the case
+    that makes the same checks there."""
+    record = case.get("not_applicable", {})
+    return record.get("reason") if case.get("minecraft", "26.3") in record.get("minecraft", ()) else None
+
+
 def port_case(case, target):
     """A 26.3 case run on another target: its target property and that target's fixture, server adapter and inputs."""
     ported = dict(case, minecraft=target, gradle_args=[*case.get("gradle_args", []), f"-Punified.mc={target}"])
@@ -1675,7 +1682,8 @@ def main():
         CURRENT.stats = {}
         CURRENT.reservation = RUN["reservations"].get(case["id"])
         try:
-            missing = next((inapplicable[g] for g in case.get("compat_mods", ()) if g in inapplicable), None)
+            missing = excluded(case) or next(
+                (inapplicable[g] for g in case.get("compat_mods", ()) if g in inapplicable), None)
             blocked = at4_blocked.get(case.get("environment")) or next(
                 (at4_blocked["compat:" + g] for g in case.get("compat_mods", ()) if "compat:" + g in at4_blocked),
                 None) or (at4_blocked.get("graphical") if at4.instances(case).get("client") else None)

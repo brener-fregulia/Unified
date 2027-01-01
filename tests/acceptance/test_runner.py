@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
+import json
 import runner
 
 
@@ -523,6 +524,16 @@ class ParallelAcceptanceTest(unittest.TestCase):
             self.assertEqual([":client:fabric:adaptMain", ":client:fabric:compileJava", ":server:common:jar"],
                              runner.rebuilt_tasks(log))
             self.assertEqual([], runner.rebuilt_tasks(Path(directory) / "missing.log"))
+
+    def test_an_excluded_case_names_its_replacement(self):
+        cases = {c["id"]: c for c in json.loads((runner.ROOT / "tests/acceptance/cases.json").read_text())["cases"]}
+        for case in (c for c in cases.values() if "not_applicable" in c):
+            for target in case["not_applicable"]["minecraft"]:
+                reason = runner.excluded(runner.port_case(case, target))
+                replacement = next(other for other in cases if other != case["id"] and other in reason)
+                self.assertIsNone(runner.excluded(runner.port_case(cases[replacement], target)))
+            self.assertIsNone(runner.excluded(runner.port_case(case, "1.21.2")))
+            self.assertIsNone(runner.excluded(case), "26.3")
 
     def test_concurrency_limit_follows_the_governor_policy(self):
         """AT4: the validated desktop's limit is the instance ceiling (admission decides); every other host stays
