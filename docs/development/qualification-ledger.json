@@ -1586,6 +1586,26 @@
   {
    "minecraft": "1.21.2",
    "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "6a4138a01c9b",
+   "date": "2027-01-01 18:19",
+   "evidence": "run-2vwekrjj",
+   "artifacts": {
+    "unified-client-1.21.2.0-alpha.1-SNAPSHOT-fabric.jar": "1e2b2143bc62974057b2836d443860b7bbc7bd00bc95bd0d2338b3b92c09a9fc"
+   },
+   "results": {
+    "PASS": [
+     "SA2-FABRIC",
+     "SA3-STORAGE"
+    ],
+    "FAIL": [
+     "AT2-TABS"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.2",
+   "loader": "fabric",
    "state": "TRANSACTION_QUALIFIED",
    "commit": "7c8b5603e6f8",
    "date": "2027-01-01 16:19",
@@ -1816,6 +1836,24 @@
     ]
    },
    "note": "Single player, one JVM; no server."
+  },
+  {
+   "minecraft": "1.21.3",
+   "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "6a4138a01c9b",
+   "date": "2027-01-01 18:14",
+   "evidence": "run-a2cf7fqk",
+   "artifacts": {
+    "unified-client-1.21.3.0-alpha.1-SNAPSHOT-fabric.jar": "c86d9d7058b8c97cdc7e4d0fcd6b179b47b4c123759922f72a8c9cfabee33127"
+   },
+   "results": {
+    "PASS": [
+     "AT2-TABS",
+     "SA2-FABRIC",
+     "SA3-STORAGE"
+    ]
+   }
   },
   {
    "minecraft": "1.21.3",
@@ -2269,6 +2307,24 @@
     ]
    },
    "note": "Single player, one JVM; no server."
+  },
+  {
+   "minecraft": "1.21.4",
+   "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "6a4138a01c9b",
+   "date": "2027-01-01 18:07",
+   "evidence": "run-ruhgyaln",
+   "artifacts": {
+    "unified-client-1.21.4.0-alpha.1-SNAPSHOT-fabric.jar": "688dfe190ad13f26c6c875dd48303f74685159dbc2b816300721aac44c40fa42"
+   },
+   "results": {
+    "PASS": [
+     "AT2-TABS",
+     "SA2-FABRIC",
+     "SA3-STORAGE"
+    ]
+   }
   },
   {
    "minecraft": "1.21.4",
@@ -2896,6 +2952,24 @@
   {
    "minecraft": "1.21.5",
    "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "6a4138a01c9b",
+   "date": "2027-01-01 18:01",
+   "evidence": "run-a6t7mzlb",
+   "artifacts": {
+    "unified-client-1.21.5.0-alpha.1-SNAPSHOT-fabric.jar": "f38868ab456ec2a0ed325af524b3c247731f452820670c90c94467b9cd27a392"
+   },
+   "results": {
+    "PASS": [
+     "AT2-TABS",
+     "SA2-FABRIC",
+     "SA3-STORAGE"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.5",
+   "loader": "fabric",
    "state": "TRANSACTION_QUALIFIED",
    "commit": "ed6d8465c8ba",
    "date": "2027-01-01 15:49",
@@ -3318,6 +3392,24 @@
   {
    "minecraft": "1.21.6",
    "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "6a4138a01c9b",
+   "date": "2027-01-01 17:56",
+   "evidence": "run-69_spa3m",
+   "artifacts": {
+    "unified-client-1.21.6.0-alpha.1-SNAPSHOT-fabric.jar": "9816fe48f22d663582e576f686f9d281cc8feb6d54d90d8936f7434f777d3d37"
+   },
+   "results": {
+    "PASS": [
+     "AT2-TABS",
+     "SA2-FABRIC",
+     "SA3-STORAGE"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.6",
+   "loader": "fabric",
    "state": "TRANSACTION_QUALIFIED",
    "commit": "ed6d8465c8ba",
    "date": "2027-01-01 15:40",
@@ -3635,6 +3727,24 @@
     ]
    },
    "note": "Single player, one JVM; no server."
+  },
+  {
+   "minecraft": "1.21.7",
+   "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "6a4138a01c9b",
+   "date": "2027-01-01 17:50",
+   "evidence": "run-yi_4l5rf",
+   "artifacts": {
+    "unified-client-1.21.7.0-alpha.1-SNAPSHOT-fabric.jar": "312203c0581235e99526e1262a499bd5bf14a39f5c0d0b4dfedda0e73f8bc3cd"
+   },
+   "results": {
+    "PASS": [
+     "AT2-TABS",
+     "SA2-FABRIC",
+     "SA3-STORAGE"
+    ]
+   }
   },
   {
    "minecraft": "1.21.7",
@@ -4913,6 +5023,21 @@
   {
    "minecraft": "1.21.9",
    "loader": "neoforge",
+   "state": "SERVER_GAME_TEST_VERIFIED",
+   "commit": "82afebfd438c",
+   "date": "2027-01-01 18:24",
+   "evidence": "server game tests, laptop, 2027-01-01 18:22",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "server game tests"
+    ]
+   },
+   "note": "53 tests; development launch"
+  },
+  {
+   "minecraft": "1.21.9",
+   "loader": "neoforge",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "c979589ebe49",
    "date": "2026-12-29 15:04",
@@ -5050,6 +5175,21 @@
     ]
    },
    "note": "commit the JAR was built from, by the reflog of its checkout"
+  },
+  {
+   "minecraft": "1.21.9",
+   "loader": "forge",
+   "state": "SERVER_GAME_TEST_VERIFIED",
+   "commit": "82afebfd438c",
+   "date": "2027-01-01 18:24",
+   "evidence": "server game tests, laptop, 2027-01-01 18:23",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "server game tests"
+    ]
+   },
+   "note": "53 tests; development launch"
   },
   {
    "minecraft": "1.21.10",
@@ -5516,6 +5656,21 @@
   {
    "minecraft": "1.21.10",
    "loader": "neoforge",
+   "state": "SERVER_GAME_TEST_VERIFIED",
+   "commit": "82afebfd438c",
+   "date": "2027-01-01 18:24",
+   "evidence": "server game tests, laptop, 2027-01-01 18:19",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "server game tests"
+    ]
+   },
+   "note": "53 tests; development launch"
+  },
+  {
+   "minecraft": "1.21.10",
+   "loader": "neoforge",
    "state": "DEDICATED_TCP_VERIFIED",
    "commit": "7dcee50fc2af",
    "date": "2026-12-30 14:56",
@@ -5614,6 +5769,21 @@
     ]
    },
    "note": "commit the JAR was built from, by the reflog of its checkout"
+  },
+  {
+   "minecraft": "1.21.10",
+   "loader": "forge",
+   "state": "SERVER_GAME_TEST_VERIFIED",
+   "commit": "82afebfd438c",
+   "date": "2027-01-01 18:24",
+   "evidence": "server game tests, laptop, 2027-01-01 18:20",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "server game tests"
+    ]
+   },
+   "note": "53 tests; development launch"
   },
   {
    "minecraft": "1.21.10",
@@ -6355,6 +6525,21 @@
   {
    "minecraft": "1.21.11",
    "loader": "neoforge",
+   "state": "SERVER_GAME_TEST_VERIFIED",
+   "commit": "82afebfd438c",
+   "date": "2027-01-01 18:24",
+   "evidence": "server game tests, laptop, 2027-01-01 18:04",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "server game tests"
+    ]
+   },
+   "note": "53 tests; development launch"
+  },
+  {
+   "minecraft": "1.21.11",
+   "loader": "neoforge",
    "state": "DEDICATED_TCP_VERIFIED",
    "commit": "1d12fc6fd505",
    "date": "2026-12-30 14:44",
@@ -6504,6 +6689,50 @@
      "fastquit"
     ]
    }
+  },
+  {
+   "minecraft": "1.21.11",
+   "loader": "forge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "7dec5258bdfa",
+   "date": "2027-01-01 18:24",
+   "evidence": "installed game, packaged client, laptop, 2027-01-01 18:23",
+   "artifacts": {
+    "unified-client-1.21.11.0-alpha.1-SNAPSHOT-forge.jar": "a6ed47ab3f1f5ee6f43b355cae552f82bc9e4742cf3eaa7e3d793892b31d04eb"
+   },
+   "results": {
+    "PASS": [
+     "chatheads",
+     "containeraccess",
+     "enhanceddebug",
+     "foodhud",
+     "inventorysearch",
+     "inventorytabs",
+     "keyboardmap",
+     "lightoverlay",
+     "mousetweaks",
+     "settings",
+     "shulkerpreview",
+     "soundcontrol",
+     "targetinfo",
+     "unifiedsearch"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.11",
+   "loader": "forge",
+   "state": "SERVER_GAME_TEST_VERIFIED",
+   "commit": "82afebfd438c",
+   "date": "2027-01-01 18:24",
+   "evidence": "server game tests, laptop, 2027-01-01 18:05",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "server game tests"
+    ]
+   },
+   "note": "53 tests; development launch"
   },
   {
    "minecraft": "1.21.11",
@@ -6683,6 +6912,21 @@
   },
   {
    "minecraft": "26.1",
+   "loader": "neoforge",
+   "state": "SERVER_GAME_TEST_VERIFIED",
+   "commit": "82afebfd438c",
+   "date": "2027-01-01 18:24",
+   "evidence": "server game tests, laptop, 2027-01-01 18:17",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "server game tests"
+    ]
+   },
+   "note": "53 tests; development launch"
+  },
+  {
+   "minecraft": "26.1",
    "loader": "forge",
    "state": "BUILD_VERIFIED",
    "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
@@ -6698,6 +6942,21 @@
      "verifyDist"
     ]
    }
+  },
+  {
+   "minecraft": "26.1",
+   "loader": "forge",
+   "state": "SERVER_GAME_TEST_VERIFIED",
+   "commit": "82afebfd438c",
+   "date": "2027-01-01 18:24",
+   "evidence": "server game tests, laptop, 2027-01-01 18:18",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "server game tests"
+    ]
+   },
+   "note": "53 tests; development launch"
   },
   {
    "minecraft": "26.1.1",
@@ -6778,6 +7037,21 @@
   },
   {
    "minecraft": "26.1.1",
+   "loader": "neoforge",
+   "state": "SERVER_GAME_TEST_VERIFIED",
+   "commit": "82afebfd438c",
+   "date": "2027-01-01 18:24",
+   "evidence": "server game tests, laptop, 2027-01-01 18:14",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "server game tests"
+    ]
+   },
+   "note": "53 tests; development launch"
+  },
+  {
+   "minecraft": "26.1.1",
    "loader": "forge",
    "state": "BUILD_VERIFIED",
    "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
@@ -6793,6 +7067,21 @@
      "verifyDist"
     ]
    }
+  },
+  {
+   "minecraft": "26.1.1",
+   "loader": "forge",
+   "state": "SERVER_GAME_TEST_VERIFIED",
+   "commit": "82afebfd438c",
+   "date": "2027-01-01 18:24",
+   "evidence": "server game tests, laptop, 2027-01-01 18:15",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "server game tests"
+    ]
+   },
+   "note": "53 tests; development launch"
   },
   {
    "minecraft": "26.1.2",
@@ -6908,6 +7197,21 @@
   {
    "minecraft": "26.1.2",
    "loader": "neoforge",
+   "state": "SERVER_GAME_TEST_VERIFIED",
+   "commit": "82afebfd438c",
+   "date": "2027-01-01 18:24",
+   "evidence": "server game tests, laptop, 2027-01-01 18:13",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "server game tests"
+    ]
+   },
+   "note": "53 tests; development launch"
+  },
+  {
+   "minecraft": "26.1.2",
+   "loader": "neoforge",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "c979589ebe49",
    "date": "2026-12-29 16:23",
@@ -6940,6 +7244,21 @@
      "verifyDist"
     ]
    }
+  },
+  {
+   "minecraft": "26.1.2",
+   "loader": "forge",
+   "state": "SERVER_GAME_TEST_VERIFIED",
+   "commit": "82afebfd438c",
+   "date": "2027-01-01 18:24",
+   "evidence": "server game tests, laptop, 2027-01-01 18:13",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "server game tests"
+    ]
+   },
+   "note": "53 tests; development launch"
   },
   {
    "minecraft": "26.1.2",
@@ -7164,6 +7483,21 @@
   {
    "minecraft": "26.2",
    "loader": "neoforge",
+   "state": "SERVER_GAME_TEST_VERIFIED",
+   "commit": "82afebfd438c",
+   "date": "2027-01-01 18:24",
+   "evidence": "server game tests, laptop, 2027-01-01 18:11",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "server game tests"
+    ]
+   },
+   "note": "53 tests; development launch"
+  },
+  {
+   "minecraft": "26.2",
+   "loader": "neoforge",
    "state": "DEDICATED_TCP_VERIFIED",
    "commit": "d4ab5a4cf786",
    "date": "2026-12-30 15:41",
@@ -7242,6 +7576,21 @@
      "verifyDist"
     ]
    }
+  },
+  {
+   "minecraft": "26.2",
+   "loader": "forge",
+   "state": "SERVER_GAME_TEST_VERIFIED",
+   "commit": "82afebfd438c",
+   "date": "2027-01-01 18:24",
+   "evidence": "server game tests, laptop, 2027-01-01 18:11",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "server game tests"
+    ]
+   },
+   "note": "53 tests; development launch"
   },
   {
    "minecraft": "26.2",
@@ -7617,6 +7966,21 @@
   {
    "minecraft": "26.3",
    "loader": "neoforge",
+   "state": "SERVER_GAME_TEST_VERIFIED",
+   "commit": "82afebfd438c",
+   "date": "2027-01-01 18:24",
+   "evidence": "server game tests, laptop, 2027-01-01 18:06",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "server game tests"
+    ]
+   },
+   "note": "53 tests; development launch"
+  },
+  {
+   "minecraft": "26.3",
+   "loader": "neoforge",
    "state": "DEDICATED_TCP_VERIFIED",
    "commit": "9725885f8343",
    "date": "2026-12-29 11:05",
@@ -7744,6 +8108,21 @@
     ]
    },
    "note": "commit the JAR was built from, by the reflog of its checkout"
+  },
+  {
+   "minecraft": "26.3",
+   "loader": "forge",
+   "state": "SERVER_GAME_TEST_VERIFIED",
+   "commit": "82afebfd438c",
+   "date": "2027-01-01 18:24",
+   "evidence": "server game tests, laptop, 2027-01-01 18:06",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "server game tests"
+    ]
+   },
+   "note": "53 tests; development launch"
   },
   {
    "minecraft": "26.3",
@@ -8122,6 +8501,21 @@
   {
    "minecraft": "26.4",
    "loader": "neoforge",
+   "state": "SERVER_GAME_TEST_VERIFIED",
+   "commit": "82afebfd438c",
+   "date": "2027-01-01 18:24",
+   "evidence": "server game tests, laptop, 2027-01-01 18:09",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "server game tests"
+    ]
+   },
+   "note": "53 tests; development launch"
+  },
+  {
+   "minecraft": "26.4",
+   "loader": "neoforge",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "c979589ebe49",
    "date": "2026-12-29 16:08",
@@ -8186,6 +8580,21 @@
      "verifyDist"
     ]
    }
+  },
+  {
+   "minecraft": "26.4",
+   "loader": "forge",
+   "state": "SERVER_GAME_TEST_VERIFIED",
+   "commit": "82afebfd438c",
+   "date": "2027-01-01 18:24",
+   "evidence": "server game tests, laptop, 2027-01-01 18:10",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "server game tests"
+    ]
+   },
+   "note": "53 tests; development launch"
   },
   {
    "minecraft": "26.4.1",
@@ -8354,6 +8763,21 @@
   {
    "minecraft": "26.4.1",
    "loader": "neoforge",
+   "state": "SERVER_GAME_TEST_VERIFIED",
+   "commit": "82afebfd438c",
+   "date": "2027-01-01 18:24",
+   "evidence": "server game tests, laptop, 2027-01-01 18:07",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "server game tests"
+    ]
+   },
+   "note": "53 tests; development launch"
+  },
+  {
+   "minecraft": "26.4.1",
+   "loader": "neoforge",
    "state": "VIEWER_INTEGRATION_QUALIFIED",
    "commit": "c979589ebe49",
    "date": "2026-12-29 16:03",
@@ -8418,6 +8842,21 @@
      "verifyDist"
     ]
    }
+  },
+  {
+   "minecraft": "26.4.1",
+   "loader": "forge",
+   "state": "SERVER_GAME_TEST_VERIFIED",
+   "commit": "82afebfd438c",
+   "date": "2027-01-01 18:24",
+   "evidence": "server game tests, laptop, 2027-01-01 18:08",
+   "artifacts": {},
+   "results": {
+    "PASS": [
+     "server game tests"
+    ]
+   },
+   "note": "53 tests; development launch"
   }
  ]
 }
