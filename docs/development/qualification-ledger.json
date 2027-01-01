@@ -131,6 +131,25 @@
   {
    "minecraft": "1.21",
    "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "195e56be6605",
+   "date": "2027-01-01 18:54",
+   "evidence": "run-io1wuhht",
+   "artifacts": {
+    "unified-client-1.21.0-alpha.1-SNAPSHOT-fabric.jar": "248315a522d06d5336cff5b7c3abf4ae80d85c96b6222f07e3b350c42b5823a9",
+    "unified-server-1.21.0-alpha.1-SNAPSHOT-fabric.jar": "1f9f7bdf8004716fa681debd48866f8c84bdd373a440af8ca2c07228ca892f96"
+   },
+   "results": {
+    "PASS": [
+     "AT3-INTEGRATED-COMPANION",
+     "AT3-INTEGRATED-HOST",
+     "AT3-INTEGRATED-VANILLA"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21",
+   "loader": "fabric",
    "state": "DEDICATED_TCP_VERIFIED",
    "commit": "4cbc37a139fa",
    "date": "2027-01-01 15:09",
@@ -148,6 +167,31 @@
   {
    "minecraft": "1.21",
    "loader": "fabric",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "195e56be6605",
+   "date": "2027-01-01 18:54",
+   "evidence": "run-io1wuhht",
+   "artifacts": {
+    "unified-client-1.21.0-alpha.1-SNAPSHOT-fabric.jar": "248315a522d06d5336cff5b7c3abf4ae80d85c96b6222f07e3b350c42b5823a9",
+    "unified-server-1.21.0-alpha.1-SNAPSHOT-fabric.jar": "1f9f7bdf8004716fa681debd48866f8c84bdd373a440af8ca2c07228ca892f96"
+   },
+   "results": {
+    "PASS": [
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-QUIT-PING",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP",
+     "TI-PLAYERLIST-TCP"
+    ],
+    "NOT_APPLICABLE": [
+     "AT3-FABRIC-MULTIPLAYER"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21",
+   "loader": "fabric",
    "state": "TRANSACTION_QUALIFIED",
    "commit": "7c8b5603e6f8",
    "date": "2027-01-01 16:30",
@@ -159,6 +203,22 @@
    "results": {
     "PASS": [
      "SA3-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21",
+   "loader": "fabric",
+   "state": "TRANSACTION_QUALIFIED",
+   "commit": "195e56be6605",
+   "date": "2027-01-01 18:54",
+   "evidence": "run-io1wuhht",
+   "artifacts": {
+    "unified-client-1.21.0-alpha.1-SNAPSHOT-fabric.jar": "248315a522d06d5336cff5b7c3abf4ae80d85c96b6222f07e3b350c42b5823a9"
+   },
+   "results": {
+    "PASS": [
+     "SA34-VANILLA"
     ]
    }
   },
@@ -268,6 +328,23 @@
     ]
    },
    "note": "52 tests; development launch"
+  },
+  {
+   "minecraft": "1.21",
+   "loader": "neoforge",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "195e56be6605",
+   "date": "2027-01-01 18:45",
+   "evidence": "run-xfc8ugxc",
+   "artifacts": {
+    "unified-client-1.21.0-alpha.1-SNAPSHOT-fabric.jar": "248315a522d06d5336cff5b7c3abf4ae80d85c96b6222f07e3b350c42b5823a9",
+    "unified-server-1.21.0-alpha.1-SNAPSHOT-neoforge.jar": "6b2c639729516560a01a6c6c7c5ec8a0641e140af5ed40a8032d8047e005df43"
+   },
+   "results": {
+    "PASS": [
+     "AT3-NEOFORGE-TCP"
+    ]
+   }
   },
   {
    "minecraft": "1.21",
@@ -469,6 +546,23 @@
   },
   {
    "minecraft": "1.21",
+   "loader": "forge",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "195e56be6605",
+   "date": "2027-01-01 18:45",
+   "evidence": "run-xfc8ugxc",
+   "artifacts": {
+    "unified-client-1.21.0-alpha.1-SNAPSHOT-fabric.jar": "248315a522d06d5336cff5b7c3abf4ae80d85c96b6222f07e3b350c42b5823a9",
+    "unified-server-1.21.0-alpha.1-SNAPSHOT-forge.jar": "c757cb2e236aff8d72a2c12bb7eb5cb6580989e671ddabd076ce24dfca523fdc"
+   },
+   "results": {
+    "PASS": [
+     "AT3-FORGE-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21",
    "loader": "paper",
    "state": "BUILD_VERIFIED",
    "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
@@ -498,6 +592,23 @@
     "PASS": [
      "reproducible",
      "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21",
+   "loader": "paper",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "195e56be6605",
+   "date": "2027-01-01 18:54",
+   "evidence": "run-io1wuhht",
+   "artifacts": {
+    "unified-client-1.21.0-alpha.1-SNAPSHOT-fabric.jar": "248315a522d06d5336cff5b7c3abf4ae80d85c96b6222f07e3b350c42b5823a9",
+    "unified-server-1.21.0-alpha.1-SNAPSHOT-paper.jar": "7d8f1632c55137d912eecddf972aac9d5fc204b2a72c00a700b7636f0333926f"
+   },
+   "results": {
+    "PASS": [
+     "AT3-PAPER-TCP"
     ]
    }
   },
@@ -7298,6 +7409,7 @@
    },
    "results": {
     "PASS": [
+     "AT2-TABS",
      "SA2-FABRIC",
      "SA3-STORAGE"
     ]
@@ -7425,6 +7537,24 @@
     "PASS": [
      "reproducible",
      "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.1.2",
+   "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "6a4138a01c9b",
+   "date": "2027-01-01 18:46",
+   "evidence": "run-sluscd80",
+   "artifacts": {
+    "unified-client-26.1.2.0-alpha.1-SNAPSHOT.jar": "5d7b8b577f30a2a0ba38c1cdecc170f304563321fc9a7cc996274ab9006918a8"
+   },
+   "results": {
+    "PASS": [
+     "AT2-TABS",
+     "SA2-FABRIC",
+     "SA3-STORAGE"
     ]
    }
   },
@@ -7673,6 +7803,24 @@
      "AT3-INTEGRATED-HOST",
      "AT3-INTEGRATED-VANILLA",
      "AT3-LAN"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.2",
+   "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "6a4138a01c9b",
+   "date": "2027-01-01 18:52",
+   "evidence": "run-nl0a080r",
+   "artifacts": {
+    "unified-client-26.2.0-alpha.1-SNAPSHOT.jar": "71c004d06be049d46ae62dc1db4b9c6bbb1891513385833228c0fed4f2f84b74"
+   },
+   "results": {
+    "PASS": [
+     "AT2-TABS",
+     "SA2-FABRIC",
+     "SA3-STORAGE"
     ]
    }
   },
@@ -8120,6 +8268,24 @@
     ]
    },
    "note": "hosted Linux runner, software graphics, workflow run 52566626025"
+  },
+  {
+   "minecraft": "26.3",
+   "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "6a4138a01c9b",
+   "date": "2027-01-01 18:57",
+   "evidence": "run-jnm8oas3",
+   "artifacts": {
+    "unified-client-26.3.0-alpha.1-SNAPSHOT.jar": "0f7ea71c732a5160bde7291fa0e256244aad1a24de67250550322f63b8733a43"
+   },
+   "results": {
+    "PASS": [
+     "AT2-TABS",
+     "SA2-FABRIC",
+     "SA3-STORAGE"
+    ]
+   }
   },
   {
    "minecraft": "26.3",
@@ -8792,6 +8958,24 @@
   {
    "minecraft": "26.4",
    "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "6a4138a01c9b",
+   "date": "2027-01-01 19:03",
+   "evidence": "run-k4jukyc_",
+   "artifacts": {
+    "unified-client-26.4.0-alpha.1-SNAPSHOT.jar": "9df09be1e58dbe75b8e9a049531704549aa74322b7ae5f9b0ced591d1c82e100"
+   },
+   "results": {
+    "PASS": [
+     "AT2-TABS",
+     "SA2-FABRIC",
+     "SA3-STORAGE"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.4",
+   "loader": "fabric",
    "state": "TRANSACTION_QUALIFIED",
    "commit": "7c8b5603e6f8",
    "date": "2027-01-01 16:55",
@@ -8938,6 +9122,23 @@
     "PASS": [
      "reproducible",
      "verifyDist"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.4.1",
+   "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "6a4138a01c9b",
+   "date": "2027-01-01 19:09",
+   "evidence": "run-mgsa18vj",
+   "artifacts": {
+    "unified-client-26.4.1.0-alpha.1-SNAPSHOT.jar": "f28f7cae9f227094f3dc88ed14dc1465e8cad990e50c6637f0ba0c9ccd5e3125"
+   },
+   "results": {
+    "PASS": [
+     "SA2-FABRIC",
+     "SA3-STORAGE"
     ]
    }
   },

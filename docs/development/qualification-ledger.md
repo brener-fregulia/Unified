@@ -29,7 +29,7 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 
 | Minecraft | Fabric | NeoForge | Forge | Paper |
 | --- | --- | --- | --- | --- |
-| 1.21 | build 2<br>client 13<br>TCP 1<br>transactions 1<br>viewers 3<br>(10 blocked) | build 2<br>server tests 1<br>viewers 2 | build 2<br>client 21<br>server tests 1 | build 2<br>(1 blocked) |
+| 1.21 | build 2<br>client 16<br>TCP 6 (1 n/a)<br>transactions 2<br>viewers 3<br>(10 blocked) | build 2<br>server tests 1<br>TCP 1<br>viewers 2 | build 2<br>client 21<br>server tests 1<br>TCP 1 | build 2<br>TCP 1<br>(1 blocked) |
 | 1.21.1 | build 2<br>client 17<br>TCP 6 (**FAIL AT3-FABRIC-MULTIPLAYER**)<br>transactions 2<br>viewers 6<br>(10 blocked) | build 2<br>client 22<br>server tests 1<br>TCP (1 blocked)<br>viewers 4 | build 2<br>client 21<br>server tests 1<br>TCP (1 blocked)<br>viewers 1 | build 2<br>TCP 1<br>(1 blocked) |
 | 1.21.2 | build 2<br>client 11 (**FAIL AT2-TABS**)<br>transactions 1<br>viewers 1<br>(10 blocked) | build 2<br>server tests 1<br>viewers 1 | — | — |
 | 1.21.3 | build 2<br>client 12<br>transactions 1<br>viewers 1<br>(10 blocked) | build 2<br>server tests 1<br>viewers 1 | build 2<br>client 21<br>server tests 1 | build 2<br>(1 blocked) |
@@ -42,12 +42,12 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | 1.21.10 | build 2<br>client 40<br>TCP 6<br>transactions 2<br>viewers 2 (3 blocked)<br>(10 blocked) | build 2<br>client 22<br>server tests 1<br>TCP (1 blocked)<br>viewers 1 | build 2<br>client 21<br>server tests 1<br>TCP (1 blocked) | build 2<br>TCP 1<br>(1 blocked) |
 | 1.21.11 | build 2<br>client 40<br>TCP 6<br>transactions 2<br>viewers 5<br>(10 blocked) | build 2<br>client 22<br>server tests 1<br>TCP (1 blocked)<br>viewers 2 | build 2<br>client 21<br>server tests 1<br>TCP (1 blocked) | build 2<br>TCP 1 |
 | 26.1 | build 2<br>client 3<br>transactions 1<br>(10 blocked) | build 2<br>server tests 1 | build 2<br>server tests 1 | — |
-| 26.1.1 | build 2<br>client 2<br>transactions 1<br>(10 blocked) | build 2<br>server tests 1 | build 2<br>server tests 1 | — |
-| 26.1.2 | build 2<br>transactions 1<br>viewers 2<br>(10 blocked) | build 2<br>server tests 1<br>viewers 2 | build 2<br>server tests 1 | build 2<br>TCP 1 |
-| 26.2 | build 2<br>client 4<br>TCP 6<br>transactions 2<br>viewers 2<br>(10 blocked) | build 2<br>server tests 1<br>TCP (1 blocked)<br>viewers 2 | build 2<br>server tests 1<br>TCP (1 blocked) | build 2<br>TCP 1 |
+| 26.1.1 | build 2<br>client 3<br>transactions 1<br>(10 blocked) | build 2<br>server tests 1 | build 2<br>server tests 1 | — |
+| 26.1.2 | build 2<br>client 3<br>transactions 1<br>viewers 2<br>(10 blocked) | build 2<br>server tests 1<br>viewers 2 | build 2<br>server tests 1 | build 2<br>TCP 1 |
+| 26.2 | build 2<br>client 7<br>TCP 6<br>transactions 2<br>viewers 2<br>(10 blocked) | build 2<br>server tests 1<br>TCP (1 blocked)<br>viewers 2 | build 2<br>server tests 1<br>TCP (1 blocked) | build 2<br>TCP 1 |
 | 26.3 | build 2<br>client 22<br>TCP 1<br>transactions 2<br>viewers 2 | build 2<br>server tests 1<br>TCP 1<br>viewers 2 | build 2<br>client 1<br>server tests 1<br>TCP 1 | build 2<br>TCP 6<br>transactions 3 |
-| 26.4 | build 2<br>transactions 1 | build 2<br>server tests 1<br>viewers 2 | build 2<br>server tests 1 | — |
-| 26.4.1 | build 2<br>transactions 1<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>server tests 1<br>viewers 2 | build 2<br>server tests 1 | — |
+| 26.4 | build 2<br>client 3<br>transactions 1 | build 2<br>server tests 1<br>viewers 2 | build 2<br>server tests 1 | — |
+| 26.4.1 | build 2<br>client 2<br>transactions 1<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>server tests 1<br>viewers 2 | build 2<br>server tests 1 | — |
 
 ## Recipe viewers
 
@@ -101,14 +101,18 @@ file has them in full.
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-MOUSE | `de9c9705` | `dd77357ba5df` | run-zuzns0a6, 2026-12-29 16:06 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: installed Sa2Fabric, installed Sa3Storage | `2fa7b9d8` | `95ee683615b6` | installed Fabric game, settings.sh, 2027-01-01 (BL-SA1), 2027-01-01 13:19. Single player, one JVM; no server. |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS, SA2-FABRIC, SA3-STORAGE | `6a4138a0` | `248315a522d0` | run-371sxcxp, 2027-01-01 18:30 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-INTEGRATED-COMPANION, AT3-INTEGRATED-HOST, AT3-INTEGRATED-VANILLA | `195e56be` | `248315a522d0`, `1f9f7bdf8004` | run-io1wuhht, 2027-01-01 18:54 |
 | fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-QUIT-PING | `4cbc37a1` | `248315a522d0`, `1f9f7bdf8004` | run-kxbi6gt9, 2027-01-01 15:09 |
+| fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-NO-COMPANION, AT3-FABRIC-QUIT-PING, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, TI-PLAYERLIST-TCP; NOT_APPLICABLE: AT3-FABRIC-MULTIPLAYER | `195e56be` | `248315a522d0`, `1f9f7bdf8004` | run-io1wuhht, 2027-01-01 18:54 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `7c8b5603` | `248315a522d0`, `1f9f7bdf8004` | run-vzd8m3gn, 2027-01-01 16:30 |
+| fabric | TRANSACTION_QUALIFIED | PASS: SA34-VANILLA | `195e56be` | `248315a522d0` | run-io1wuhht, 2027-01-01 18:54 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE, RV3-REI | `a30bd4e5` | `371500f43e1d` | run-fpptxs5e, 2026-12-29 09:54 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-EMI | `de9c9705` | `dd77357ba5df` | run-zuzns0a6, 2026-12-29 16:06 |
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-1.21 (PO), 2026-12-29 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `4bc3fa49f9df`, `e351c5186d20` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `1ee0ffb23b66`, `4bc3fa49f9df` | two new checkouts, identical bytes, 2026-12-29 13:47 |
 | neoforge | SERVER_GAME_TEST_VERIFIED | PASS: server game tests | `195e56be` | — | server game tests, laptop, 2027-01-01 18:43, 2027-01-01 18:44. 52 tests; development launch |
+| neoforge | DEDICATED_TCP_VERIFIED | PASS: AT3-NEOFORGE-TCP | `195e56be` | `248315a522d0`, `6b2c63972951` | run-xfc8ugxc, 2027-01-01 18:45 |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-EMI | `ce7564aa` | — | NeoForge viewers emi, 2026-12-29 14:22. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV4-REI | `95fc5eff` | — | NeoForge viewers rei, 2026-12-29 14:26. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV4-REI | `3933db48` | — | NeoForge viewers rei, 2026-12-29 14:40. development launch: the commit's compiled classes, not the packaged JAR |
@@ -120,8 +124,10 @@ file has them in full.
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: enhanceddebug, inventorysearch, mousetweaks, soundcontrol, unifiedsearch | `aca2e65b` | `7a180836694b` | packaged Forge game 7a180836, 2026-12-29 17:14. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: armorhud, containeraccess, effecthud, enhancedstats, fastipping, fastquit, foodhud, itemtooltip, keyboardmap, lightoverlay, settings, shulkerpreview, zoom | `4670df07` | `3ed8dba66a03` | installed game, packaged client, 12-30 14:24, 2026-12-30 14:24 |
 | forge | SERVER_GAME_TEST_VERIFIED | PASS: server game tests | `195e56be` | — | server game tests, laptop, 2027-01-01 18:43, 2027-01-01 18:44. 52 tests; development launch |
+| forge | DEDICATED_TCP_VERIFIED | PASS: AT3-FORGE-TCP | `195e56be` | `248315a522d0`, `c757cb2e236a` | run-xfc8ugxc, 2027-01-01 18:45 |
 | paper | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `bb28d426c5c8` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | paper | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `bb28d426c5c8` | two new checkouts, identical bytes, 2026-12-29 13:47 |
+| paper | DEDICATED_TCP_VERIFIED | PASS: AT3-PAPER-TCP | `195e56be` | `248315a522d0`, `7d8f1632c551` | run-io1wuhht, 2027-01-01 18:54 |
 | paper | BLOCKED | BLOCKED: AT3-PAPER-TCP | `53a015b3` | — | missing fixture paper-1.21 (PO), 2026-12-29 |
 
 ### 1.21.1
@@ -549,7 +555,7 @@ file has them in full.
 | Loader | State | Verdicts | Commit | Artifacts | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | fabric | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `4f699762a46b`, `ca41ab40ec89`, `c70f9613d8e7` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
-| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: SA2-FABRIC, SA3-STORAGE | `6a4138a0` | `3ce54a5076f9` | run-sg8dszm8, 2027-01-01 18:40 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS, SA2-FABRIC, SA3-STORAGE | `6a4138a0` | `3ce54a5076f9` | run-sg8dszm8, 2027-01-01 18:40 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `7c8b5603` | `3ce54a5076f9`, `d87516a82084` | run-cc0o2if7, 2027-01-01 16:39 |
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-26.1.1 (PO), 2026-12-29 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `ca41ab40ec89`, `c70f9613d8e7` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
@@ -562,6 +568,7 @@ file has them in full.
 | Loader | State | Verdicts | Commit | Artifacts | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | fabric | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `13f04c5a989b`, `933f45c12d16`, `5fa3edd59cc4` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS, SA2-FABRIC, SA3-STORAGE | `6a4138a0` | `5d7b8b577f30` | run-sluscd80, 2027-01-01 18:46 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `bc244609` | `9e162d5ee5dc`, `64d71f955fcc` | run-kw2fstf7, 2026-12-30 16:08 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `7c8b5603` | `5d7b8b577f30`, `c3d36973b7f6` | run-czt1z2sf, 2027-01-01 16:44 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV3-REI | `6d7d5a29` | `4ceecb3d58d4` | run-c1m12qm7, 2026-12-29 16:53 |
@@ -581,6 +588,7 @@ file has them in full.
 | --- | --- | --- | --- | --- | --- |
 | fabric | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `4f6462c98eb1`, `e96e1dd6c60b`, `1bc5986c5d89` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-INTEGRATED-COMPANION, AT3-INTEGRATED-HOST, AT3-INTEGRATED-VANILLA, AT3-LAN | `d4ab5a4c` | `af5c3eabdd23`, `80a87b2a8eff` | run-i6l962wd, 2026-12-30 15:41 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS, SA2-FABRIC, SA3-STORAGE | `6a4138a0` | `71c004d06be0` | run-nl0a080r, 2027-01-01 18:52 |
 | fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, TI-PLAYERLIST-TCP | `d4ab5a4c` | `af5c3eabdd23`, `80a87b2a8eff` | run-i6l962wd, 2026-12-30 15:41 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA34-VANILLA | `d4ab5a4c` | `af5c3eabdd23` | run-i6l962wd, 2026-12-30 15:41 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `6e9a8d8c` | `af5c3eabdd23`, `80a87b2a8eff` | run-khi2ha5e, 2026-12-30 16:01 |
@@ -611,6 +619,7 @@ file has them in full.
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: SA3-STORAGE | `bfab6723` | `27bfc6a9b24a` | run-kzr4xnho, 2026-12-29 10:32 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT1-SETTINGS, AT1-SOUND, AT2-ARMOR, AT2-EFFECT, AT2-SETTINGS, AT2-UNIFIED-SEARCH | `dcbd4778` | `59f394b48b4c` | run-3sn5jz8y, 2026-12-29 13:51. hosted Linux runner, software graphics, workflow run 52566626025 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-INTEGRATED-COMPANION, AT3-INTEGRATED-HOST | `dcbd4778` | `59f394b48b4c`, `876afca2022e` | run-faqq1rww, 2026-12-29 14:02. hosted Linux runner, software graphics, workflow run 52566626025 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS, SA2-FABRIC, SA3-STORAGE | `6a4138a0` | `0f7ea71c732a` | run-jnm8oas3, 2027-01-01 18:57 |
 | fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-TCP | `2ed29ce7` | `27849ce5227c`, `da9f4b0777cb` | run-tgdnw5b3, 2026-12-28 14:03 |
 | fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-TCP | `bfab6723` | `27bfc6a9b24a`, `1402f5b36c39` | run-kzr4xnho, 2026-12-29 10:32 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `dde17dc8` | `d63b724636b7`, `86ada680b96a` | run-usamj378, 2026-12-28 10:04 |
@@ -655,6 +664,7 @@ file has them in full.
 | Loader | State | Verdicts | Commit | Artifacts | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | fabric | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `7ba6948c61f1`, `be45348ba8b8`, `5fc4a23c472f` | two builds of an emptied checkout on the desktop, identical bytes, 2026-12-29 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS, SA2-FABRIC, SA3-STORAGE | `6a4138a0` | `9df09be1e58d` | run-k4jukyc_, 2027-01-01 19:03 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `7c8b5603` | `9df09be1e58d`, `9a54c874cc05` | run-tl9vwd0c, 2027-01-01 16:55 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `be45348ba8b8`, `5fc4a23c472f` | two builds of an emptied checkout on the desktop, identical bytes, 2026-12-29 |
 | neoforge | SERVER_GAME_TEST_VERIFIED | PASS: server game tests | `82afebfd` | — | server game tests, laptop, 2027-01-01 18:09, 2027-01-01 18:24. 53 tests; development launch |
@@ -669,6 +679,7 @@ file has them in full.
 | Loader | State | Verdicts | Commit | Artifacts | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | fabric | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `a399d6885ce4`, `0b347bcc9ee6`, `f4fddacb35a7` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: SA2-FABRIC, SA3-STORAGE | `6a4138a0` | `f28f7cae9f22` | run-mgsa18vj, 2027-01-01 19:09 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `e0c07739` | `cf4706c11a73`, `dc7dbd979787` | run-_7iz3qbe, 2026-12-30 16:05 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `7c8b5603` | `f28f7cae9f22`, `4b2a1e31b10b` | run-xdqa_a77, 2027-01-01 17:01 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV3-REI | `5a9b8d5b` | `c530267f9aed` | run-kzs6co0z, 2026-12-29 16:36 |
