@@ -341,10 +341,12 @@ final class ServerProcess implements AutoCloseable {
             }
         }
         // Newer servers log command feedback as "System chat: ..."; anything else there (a mod's own log lines, such as
-        // the companion's audit line) is not part of the reply. Paper and older versions have no such prefix (the
+        // the companion's audit line) is not part of the reply. Older versions have no such prefix (the
         // marker's own error shows it), so there warnings, which no reply is,
         // and the companion's two kinds of information lines are left out.
-        boolean prefixed = entries.stream().anyMatch(e -> e.getFirst().startsWith(SYSTEM_CHAT + "Unknown or incomplete"));
+        // Paper 26.3 has it for the game's own feedback only: a plugin's reply comes without it.
+        boolean prefixed = !label.equals("paper")
+                && entries.stream().anyMatch(e -> e.getFirst().startsWith(SYSTEM_CHAT + "Unknown or incomplete"));
         List<String> reply = new ArrayList<>();
         for (List<String> entry : entries) {
             String first = entry.getFirst();
