@@ -29,8 +29,8 @@ Design (docs/architecture/autonomous-acceptance.md, "AT4 resource governor"):
 - **Headroom for the PO**: a fixed share of CPU, RAM, GPU and VRAM is never offered to tests.
 - **Hysteresis**: pressure states NORMAL -> HIGH (stop admitting) -> CRITICAL (stop owned processes). Leaving HIGH
   needs every signal below its lower threshold for `calm_seconds`.
-- **Host policy**: the PO's desktop may run up to `ceiling` instances; laptops (a battery), CI, non-Linux and unknown
-  hosts stay at one scenario until their capabilities are validated. A manual --jobs only lowers the limit.
+- **Host policy**: the PO's desktop may run up to `ceiling` instances, the PO's laptop up to three on mains power;
+  other laptops (a battery), CI, non-Linux and unknown hosts stay at one scenario until their capabilities are validated. A manual --jobs only lowers the limit.
 
 Standard library only; development only.
 """
@@ -73,6 +73,12 @@ RESERVE = {"cpu_fraction": 0.30, "cpu_min": 4.0, "ram_fraction": 0.25, "ram_min"
 # the instance ceiling still apply there. A self-hosted runner may be somebody's desktop and keeps RESERVE.
 HOSTED_RESERVE = {"cpu_fraction": 0.0, "cpu_min": 0.0, "ram_fraction": 0.0, "ram_min": 0,
                   "gpu": 0.0, "vram_fraction": 0.0}
+# The PO's laptop during unattended work (PO brief 2027-01-01): 12 threads, 22.9 GiB with an integrated GPU whose memory
+# is RAM too. Two clients and a server need 10 GiB, and the PO's reserve of 8 GiB left 9.7. Less is kept for a foreground
+# nobody uses then; ceiling, costs and pressure limits stay, and on battery the laptop is sequential with the full RESERVE.
+LAPTOP_RESERVE = {"cpu_fraction": 0.15, "cpu_min": 2.0, "ram_fraction": 0.20, "ram_min": 5 * GIB,
+                  "gpu": 20.0, "vram_fraction": 0.30}
+VALIDATED_LAPTOPS = {"laptop-brener": {"ceiling": DEFAULT_CEILING, "reserve": LAPTOP_RESERVE}}
 # Pressure thresholds: (enter HIGH, leave HIGH, enter CRITICAL). PSI values are "some avg10" percentages.
 THRESHOLDS = {
     "psi_cpu": (60.0, 35.0, None),
@@ -192,9 +198,15 @@ def sample(interval=0.5):
 
 # ---------------------------------------------------------------- host policy
 
-def host_policy(env=None, host=None, system=None, battery=None):
+def on_mains():
+    """True when a mains adapter reports power."""
+    return any((_read(path) or "").strip() == "1" for path in
+               pathlib.Path("/sys/class/power_supply").glob("A[CD]*/online"))
+
+
+def host_policy(env=None, host=None, system=None, battery=None, mains=None):
     """{"ceiling": instances, "scenarios": max concurrent scenarios or None for adaptive, "reason": text}, plus
-    "reserve" where the host does not keep the PO's RESERVE (GitHub-hosted runners only)."""
+    "reserve" where the host does not keep the PO's RESERVE (GitHub-hosted runners, the PO's laptop on mains power)."""
     env = os.environ if env is None else env
     host = (platform.node() if host is None else host).split(".")[0]
     system = sys.platform if system is None else system
@@ -207,6 +219,10 @@ def host_policy(env=None, host=None, system=None, battery=None):
         return {"ceiling": DEFAULT_CEILING, "scenarios": 1, "reason": "CI: sequential"}
     if system != "linux":
         return {"ceiling": DEFAULT_CEILING, "scenarios": 1, "reason": f"{system}: sequential (governor validated on Linux only)"}
+    laptop = VALIDATED_LAPTOPS.get(host) if battery else None
+    if laptop and (on_mains() if mains is None else mains):
+        return {"ceiling": laptop["ceiling"], "scenarios": None, "reserve": laptop["reserve"],
+                "reason": f"host {host}: laptop on mains power, adaptive admission up to {laptop['ceiling']} instances"}
     if battery:
         return {"ceiling": DEFAULT_CEILING, "scenarios": 1, "reason": f"host {host}: laptop, sequential until validated"}
     known = VALIDATED_HOSTS.get(host)

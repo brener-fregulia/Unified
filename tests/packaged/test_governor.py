@@ -134,6 +134,27 @@ class DecideTest(unittest.TestCase):
         self.assertIsNone(governor.host_policy({}, "desktop-brener", "linux", False)["scenarios"])
 
 
+class LaptopTest(unittest.TestCase):
+    """PO brief 2027-01-01: the PO's laptop admits by resources on mains power, up to three instances."""
+
+    def test_only_on_mains_power_and_only_that_laptop(self):
+        policy = governor.host_policy({}, "laptop-brener", "linux", True, True)
+        self.assertEqual((3, None), (policy["ceiling"], policy["scenarios"]))
+        for host, mains in (("laptop-brener", False), ("other-laptop", True)):
+            other = governor.host_policy({}, host, "linux", True, mains)
+            self.assertEqual((3, 1), (other["ceiling"], other["scenarios"]), host)
+            self.assertNotIn("reserve", other, host)
+
+    def test_two_clients_and_a_server_fit_and_pressure_still_refuses(self):
+        policy = governor.host_policy({}, "laptop-brener", "linux", True, True)
+        wanted = {"client": 2, "server": 1}
+        idle = snapshot(cpus=12, cpu_busy=0.5, ram_total=22.9 * GIB, ram_available=17.5 * GIB, gpu_busy=3.0,
+                        vram_total=12 * GIB, vram_used=GIB, vram_shared=True)
+        self.assertTrue(governor.decide(idle, "NORMAL", wanted, [], COSTS, policy)[0])
+        self.assertFalse(governor.decide(idle, "HIGH", wanted, [], COSTS, policy)[0])
+        self.assertFalse(governor.decide(dict(idle, ram_available=14 * GIB), "NORMAL", wanted, [], COSTS, policy)[0])
+
+
 class SixInstanceCeilingTest(unittest.TestCase):
     """AT4.1, Q-AT4-1: a hard ceiling of six on the validated desktop only; admission still decides."""
     SIX = {"ceiling": 6, "scenarios": None, "reason": "test"}

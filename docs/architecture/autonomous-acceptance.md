@@ -700,6 +700,10 @@ underneath as the hard ceiling.
   - Costs per instance kind: a client starts at 2 cores, 3 GiB RAM, 15 % GPU and 1 GiB VRAM; a server at 1.5 cores and 2 GiB.
   - Costs are raised from measured peaks of ordinary runs, bounded to 1–2× the floor.
   - The PO's reserve is never offered: 30 % of the cores (at least 4), 25 % of RAM (at least 8 GiB), 40 % of the GPU and 30 % of VRAM.
+  - **The PO's laptop (`laptop-brener`, PO brief 2027-01-01)** admits by resources too, on mains power only, up to three
+    instances. It keeps 15 % of the cores (at least 2), 20 % of RAM (at least 5 GiB), 20 % of the GPU and 30 % of VRAM:
+    two clients and a server need 10 GiB there, and the 8 GiB reserve left 9.7. On battery it is sequential with the full
+    reserve. Costs and pressure limits are the same everywhere.
   - **GitHub-hosted runners keep no such reserve (SC9-CI, 2026-12-22):** see [below](#github-hosted-runners-sc9-ci-2026-12-22).
   - Reservations are flock-held files in `$XDG_RUNTIME_DIR/unified-governor-<user>/`, so every runner and launcher sees the others. Reservations still starting count against RAM and VRAM until their process has allocated.
 - **Pressure.**

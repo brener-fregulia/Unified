@@ -510,7 +510,8 @@ cases.
 - Without KWin scripting or the journal on a desktop, graphical cases are
   BLOCKED (`--visible` to debug).
 - NeoForge client probes are BLOCKED in background mode.
-- Hosts other than the validated desktop run sequentially.
+- Hosts other than the validated desktop, and the PO's laptop on mains power (up to
+  three instances, 2027-01-01), run sequentially.
 
 Design and evidence: [AT4](../../docs/architecture/autonomous-acceptance.md#at4-fast-acceptance-resource-governor-and-background-isolation-implemented-2026-12-14-awaiting-po-review).
 Progress, live status and validation plans: [AT4.2](#progress-live-status-and-validation-plans-at42).
