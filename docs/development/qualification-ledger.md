@@ -640,7 +640,7 @@ file has them in full.
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `f271b7b6` | `0f7ea71c732a`, `de06fa9f088a` | run-id41k4ip, 2027-01-01 17:08 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV3-REI | `5a9b8d5b` | — | run-bbwejzz2, 2026-12-29 16:30 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `15c4c714` | `59f394b48b4c`, `876afca2022e` | two new checkouts, identical bytes, 2026-12-29 13:47 |
-| neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorytabs | `7dec5258` | — | installed game, packaged client, laptop, 2027-01-01 19:49 (BL-SA1), 2027-01-01 19:50 |
+| neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorytabs | `7dec5258` | `0f7ea71c732a` | installed game, packaged client, laptop, 2027-01-01 19:49 (BL-SA1), 2027-01-01 19:50 |
 | neoforge | SERVER_GAME_TEST_VERIFIED | PASS: server game tests | `82afebfd` | — | server game tests, laptop, 2027-01-01 18:06, 2027-01-01 18:24. 53 tests; development launch |
 | neoforge | DEDICATED_TCP_VERIFIED | FAIL: AT3-NEOFORGE-TCP | `9725885f` | `27bfc6a9b24a`, `1402f5b36c39` | run-27cs0fpo, 2026-12-29 11:05 |
 | neoforge | DEDICATED_TCP_VERIFIED | PASS: AT3-NEOFORGE-TCP | `9725885f` | `27bfc6a9b24a`, `1402f5b36c39` | run-oleu5fw8, 2026-12-29 11:10 |
@@ -678,7 +678,7 @@ file has them in full.
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS, SA2-FABRIC, SA3-STORAGE | `6a4138a0` | `9df09be1e58d` | run-k4jukyc_, 2027-01-01 19:03 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `7c8b5603` | `9df09be1e58d`, `9a54c874cc05` | run-tl9vwd0c, 2027-01-01 16:55 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `be45348ba8b8`, `5fc4a23c472f` | two builds of an emptied checkout on the desktop, identical bytes, 2026-12-29 |
-| neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorytabs | `7dec5258` | — | installed game, packaged client, laptop, 2027-01-01 19:40 (BL-SA1), 2027-01-01 19:50 |
+| neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorytabs | `7dec5258` | `9df09be1e58d` | installed game, packaged client, laptop, 2027-01-01 19:40 (BL-SA1), 2027-01-01 19:50 |
 | neoforge | SERVER_GAME_TEST_VERIFIED | PASS: server game tests | `82afebfd` | — | server game tests, laptop, 2027-01-01 18:09, 2027-01-01 18:24. 53 tests; development launch |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-JEI | `c979589e` | `1ca848b12530` | packaged NeoForge game 1ca848b1, 2026-12-29 16:08. commit the JAR was built from, by the reflog of its checkout |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV4-REI | `c84c39fb` | `1ca848b12530` | installed game, REI 26.4.827, 2026-12-30 13:56. REI's own menu ends the game (IllegalAccessError on GuiGraphicsExtractor.ScissorStack), before Unified left its search alone (e3d5e3a3) |

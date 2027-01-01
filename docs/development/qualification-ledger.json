@@ -8635,7 +8635,9 @@
    "commit": "7dec5258bdfa",
    "date": "2027-01-01 19:50",
    "evidence": "installed game, packaged client, laptop, 2027-01-01 19:49 (BL-SA1)",
-   "artifacts": {},
+   "artifacts": {
+    "unified-client-26.3.0-alpha.1-SNAPSHOT.jar": "0f7ea71c732a5160bde7291fa0e256244aad1a24de67250550322f63b8733a43"
+   },
    "results": {
     "PASS": [
      "inventorytabs"
@@ -9202,7 +9204,9 @@
    "commit": "7dec5258bdfa",
    "date": "2027-01-01 19:50",
    "evidence": "installed game, packaged client, laptop, 2027-01-01 19:40 (BL-SA1)",
-   "artifacts": {},
+   "artifacts": {
+    "unified-client-26.4.0-alpha.1-SNAPSHOT.jar": "9df09be1e58dbe75b8e9a049531704549aa74322b7ae5f9b0ced591d1c82e100"
+   },
    "results": {
     "PASS": [
      "inventorytabs"
