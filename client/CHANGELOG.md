@@ -128,6 +128,7 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
 
 ### Fixed
 
+- **Portuguese texts** call blocks what Minecraft calls them: Baú de Ender, Gerador do Desafio, Caixa de Shulker (BL-TR1).
 - **Shulker Access on Fabric before Minecraft 26.1**: on an installed game it refused every storage, because it looked for the
   game's fields under names that only development launches have (BL-SA1). Nothing was moved or lost.
 - **Unified Server settings**: when the server answers that it is busy, Apply and Reload now try once more after 1.5 seconds,
