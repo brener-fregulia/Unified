@@ -439,6 +439,37 @@ final class Sa3TcpScenario {
         awaitTabs("player authorized again");
         check(before.equals(test.side.console("data get block 0 100 2 Items")), "availability changes wrote nothing");
         LOGGER.info("SA3.3 TCP availability: provider off, revocation while shown and unauthorized verified");
+        firstObservationBusy(replace);
+    }
+
+    /**
+     * The first observation of a parent meets an exhausted request budget: the server read nothing, so the tabs come
+     * once the budget refills. The box arrives in an open chest while other requests keep the budget empty.
+     */
+    private void firstObservationBusy(String replace) {
+        closeParent();
+        test.side.command("item replace block 0 100 2 container.0 with minecraft:air");
+        ctx.waitTicks(6);
+        ctx.getInput().pressKey(options -> options.keyUse);
+        ctx.waitFor(mc -> mc.player.containerMenu instanceof ChestMenu, 200);
+        ctx.waitTicks(5);
+        boolean busy = false;
+        for (int tick = 0; tick < 60 && !busy; tick++) {
+            if (tick == 10) test.side.command(replace);
+            ctx.runOnClient(mc -> {
+                var menu = mc.player.containerMenu;
+                for (int i = 0; i < 10; i++) {
+                    CompanionClient.shulker(new Message.SaStateRequest(ShulkerAccessClient.nextRequestIdForDevelopment(),
+                            menu.containerId, menu.getStateId(), 0));
+                }
+            });
+            ctx.waitTicks(1);
+            busy = tick > 10 && ctx.computeOnClient(mc -> ShulkerAccessClient.lastStatusForDevelopment()
+                    == ShulkerStatus.BUSY && ShulkerAccessClient.parentState() == ShulkerAccessClient.Parent.UNKNOWN);
+        }
+        check(busy, "first observation: the exhausted budget answered it BUSY");
+        awaitTabs("first observation answered BUSY");
+        LOGGER.info("SA3.3 TCP availability: a BUSY first observation recovers");
     }
 
     // ---- SA3.4: interaction parity and peers over dedicated TCP ----
