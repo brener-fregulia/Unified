@@ -31,7 +31,7 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | --- | --- | --- | --- | --- |
 | 1.21 | build 2<br>client 16<br>TCP 6 (1 n/a)<br>transactions 2<br>viewers 3<br>(10 blocked) | build 2<br>server tests 1<br>TCP 1<br>viewers 2 | build 2<br>client 21<br>server tests 1<br>TCP 1 | build 2<br>TCP 1<br>(1 blocked) |
 | 1.21.1 | build 2<br>client 17<br>TCP 6 (**FAIL AT3-FABRIC-MULTIPLAYER**)<br>transactions 2<br>viewers 6<br>(10 blocked) | build 2<br>client 22<br>server tests 1<br>TCP (1 blocked)<br>viewers 4 | build 2<br>client 21<br>server tests 1<br>TCP (1 blocked)<br>viewers 1 | build 2<br>TCP 1<br>(1 blocked) |
-| 1.21.2 | build 2<br>client 11 (**FAIL AT2-TABS**)<br>transactions 1<br>viewers 1<br>(10 blocked) | build 2<br>server tests 1<br>viewers 1 | — | — |
+| 1.21.2 | build 2<br>client 12<br>transactions 1<br>viewers 1<br>(10 blocked) | build 2<br>server tests 1<br>viewers 1 | — | — |
 | 1.21.3 | build 2<br>client 12<br>transactions 1<br>viewers 1<br>(10 blocked) | build 2<br>server tests 1<br>viewers 1 | build 2<br>client 21<br>server tests 1 | build 2<br>(1 blocked) |
 | 1.21.4 | build 2<br>client 16<br>TCP 6<br>transactions 2<br>viewers 1<br>(10 blocked) | build 2<br>client 22<br>server tests 1<br>TCP (1 blocked)<br>viewers 1 | build 2<br>client 21<br>server tests 1<br>TCP (1 blocked) | build 2<br>TCP 1<br>(1 blocked) |
 | 1.21.5 | build 2<br>client 10<br>transactions 1<br>viewers 1<br>(10 blocked) | build 2<br>client 22<br>server tests 1<br>viewers 1 | build 2<br>client 21<br>server tests 1 | — |
@@ -47,7 +47,7 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | 26.2 | build 2<br>client 7<br>TCP 6<br>transactions 2<br>viewers 2<br>(10 blocked) | build 2<br>server tests 1<br>TCP (1 blocked)<br>viewers 2 | build 2<br>server tests 1<br>TCP (1 blocked) | build 2<br>TCP 1 |
 | 26.3 | build 2<br>client 22<br>TCP 1<br>transactions 2<br>viewers 2 | build 2<br>server tests 1<br>TCP 1<br>viewers 2 | build 2<br>client 1<br>server tests 1<br>TCP 1 | build 2<br>TCP 6<br>transactions 3 |
 | 26.4 | build 2<br>client 3<br>transactions 1 | build 2<br>server tests 1<br>viewers 2 | build 2<br>server tests 1 | — |
-| 26.4.1 | build 2<br>client 2<br>transactions 1<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>server tests 1<br>viewers 2 | build 2<br>server tests 1 | — |
+| 26.4.1 | build 2<br>client 3<br>transactions 1<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>server tests 1<br>viewers 2 | build 2<br>server tests 1 | — |
 
 ## Recipe viewers
 
@@ -205,6 +205,7 @@ file has them in full.
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TARGET | `6b8f87d2` | `eb7c7a9fa113` | run-jybvbm21, 2026-12-29 09:50 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: installed Sa2Fabric, installed Sa3Storage | `748e398d` | `f25f5019fa1e` | installed Fabric game, settings.sh, 2027-01-01 (BL-SA1), 2027-01-01 13:19. Single player, one JVM; no server. |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: SA2-FABRIC, SA3-STORAGE; FAIL: AT2-TABS | `6a4138a0` | `1e2b2143bc62` | run-2vwekrjj, 2027-01-01 18:19 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS, SA2-FABRIC, SA3-STORAGE | `6a4138a0` | `1e2b2143bc62` | run-av8cwzc9, 2027-01-01 19:15 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `7c8b5603` | `1e2b2143bc62`, `b77734110009` | run-1llqqy8a, 2027-01-01 16:19 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-REI | `d82c7ffc` | `eb7c7a9fa113` | run-0n0ep597, 2026-12-29 09:57 |
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-1.21.2 (PO), 2026-12-29 |
@@ -679,7 +680,7 @@ file has them in full.
 | Loader | State | Verdicts | Commit | Artifacts | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | fabric | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `a399d6885ce4`, `0b347bcc9ee6`, `f4fddacb35a7` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
-| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: SA2-FABRIC, SA3-STORAGE | `6a4138a0` | `f28f7cae9f22` | run-mgsa18vj, 2027-01-01 19:09 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS, SA2-FABRIC, SA3-STORAGE | `6a4138a0` | `f28f7cae9f22` | run-mgsa18vj, 2027-01-01 19:09 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `e0c07739` | `cf4706c11a73`, `dc7dbd979787` | run-_7iz3qbe, 2026-12-30 16:05 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `7c8b5603` | `f28f7cae9f22`, `4b2a1e31b10b` | run-xdqa_a77, 2027-01-01 17:01 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-JEI, RV3-REI | `5a9b8d5b` | `c530267f9aed` | run-kzs6co0z, 2026-12-29 16:36 |

@@ -698,8 +698,12 @@ updated at checkpoints; results per target are in the
   the replies of Paper plugins (`6a4138a0`).
 - On an installed Fabric 1.21.11, `Sa3Storage` and `Sa2Fabric` pass on the
   laptop too.
-- BL-SA1 stays open until the whole plan, and the server game tests and
-  Inventory Tabs on NeoForge and Forge, have passed.
+- **The plan is complete: 39 of 39 tasks pass** (19:19). Four passed only
+  on a repeat: 1.21.4 and Paper 26.3 after corrections to the tests, 26.3 as
+  described above, and 1.21.2, which had failed under load (BL-T2).
+- The server game tests pass on NeoForge (19 targets) and Forge (18).
+- BL-SA1 stays open until Inventory Tabs has passed on NeoForge and Forge
+  with the new JARs; those tasks are first in the queue `clients`.
 
 ### How the laptop runs it
 
@@ -720,8 +724,8 @@ python3 tests/acceptance/validation_plan.py run bl-sa1 --interval 600
   `server-gametests` in `worktrees/servers` (NeoForge and Forge, 37 tasks).
 - `python3 ~/.cache/unified/ledger-queue.py`, run in a checkout of `main`, adds
   their finished targets to the ledger.
-- Next: `~/.cache/unified/make-servers-plan.sh` creates `servers`, the
-  dedicated-server and network cases. It has not run.
+- A third queue, `servers`, in `worktrees/servers`, runs the dedicated-server
+  and network cases (66 tasks).
 - Three queues at once slowed the machine enough to fail `AT2-TABS` on Fabric
   1.21.2: it drew 97 frames where the check needs more than 100, none wrong.
   The repeat runs alone.

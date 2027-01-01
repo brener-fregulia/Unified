@@ -1813,6 +1813,24 @@
   {
    "minecraft": "1.21.2",
    "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "6a4138a01c9b",
+   "date": "2027-01-01 19:15",
+   "evidence": "run-av8cwzc9",
+   "artifacts": {
+    "unified-client-1.21.2.0-alpha.1-SNAPSHOT-fabric.jar": "1e2b2143bc62974057b2836d443860b7bbc7bd00bc95bd0d2338b3b92c09a9fc"
+   },
+   "results": {
+    "PASS": [
+     "AT2-TABS",
+     "SA2-FABRIC",
+     "SA3-STORAGE"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.2",
+   "loader": "fabric",
    "state": "TRANSACTION_QUALIFIED",
    "commit": "7c8b5603e6f8",
    "date": "2027-01-01 16:19",
@@ -9137,6 +9155,7 @@
    },
    "results": {
     "PASS": [
+     "AT2-TABS",
      "SA2-FABRIC",
      "SA3-STORAGE"
     ]
