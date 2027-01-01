@@ -685,13 +685,13 @@ updated at checkpoints; results per target are in the
 ### The `bl-sa1` plan
 
 - `SA3-TCP` passes on Fabric 1.21 to 1.21.11, the versions BL-SA1 affected,
-  and on 26.1 to 26.2 and 26.4.
+  and on 26.1 to 26.2, 26.4 and 26.4.1.
 - **26.3 failed once** (commit `7c8b5603`): after the provider was disabled
   and enabled again, the tabs did not return on the open chest within 100
-  ticks. The contents matched in the check before it. The same step passed on
-  the other versions that day and on 26.3 on 2026-12-29. Under
-  investigation; branch `wip/tabs-first-observation-busy` has a test that
-  forces a `BUSY` answer to the first observation.
+  ticks. A `BUSY` answer to the client's first question causes exactly this,
+  shown by a test that forces it; that it was the cause in the failed run is
+  inferred. Recorded as BL-SA3. The correction waits for the PO on
+  `wip/tabs-first-observation-busy`.
 - BL-SA1 stays open until the whole plan has passed.
 
 ### How the laptop runs it
