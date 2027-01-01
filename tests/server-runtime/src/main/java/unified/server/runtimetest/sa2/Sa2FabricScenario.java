@@ -1070,6 +1070,9 @@ public final class Sa2FabricScenario {
             } finally {
                 menu.setCarried(ItemStack.EMPTY);
                 menu.broadcastChanges();
+                // Before 1.21.2 a cursor the server changed advances the menu's counter, and the client ignores the new
+                // number. Without the full state the next request would be refused STALE, and R1 would test nothing.
+                menu.sendAllDataToRemote();
             }
         });
         ctx.waitTicks(3);
@@ -1100,7 +1103,8 @@ public final class Sa2FabricScenario {
         Message second = ctx.computeOnClient(m -> ShulkerAccessClient.lastMessageForDevelopment());
         record("R1 duplicate-not-reapplied", token != 0 && first instanceof Message.SaResult r
                 && r.status() == ShulkerStatus.OK && first.equals(second) && serverCursor().getCount() == 64
-                && inner(0, 4).isEmpty(), "the same request twice: one write, the remembered answer twice");
+                && inner(0, 4).isEmpty(), "the same request twice: one write, the remembered answer twice; token "
+                        + token + ", first " + first + ", second " + second + ", cursor " + serverCursor() + ", inner " + inner(0, 4));
         long fresh = first instanceof Message.SaResult r ? r.token() : 0;
         // Put the cobblestone back through the panel (gesture path).
         click(slotPixel(0), MIDDLE);
