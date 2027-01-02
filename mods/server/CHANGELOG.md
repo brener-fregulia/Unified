@@ -13,8 +13,6 @@ released yet.
 
 ### Known limitations
 
-- **Shulker Access on Fabric servers before Minecraft 26.1** refused every storage. The correction below is not tested on a dedicated
-  server yet (BL-SA1).
 
 ### Added
 

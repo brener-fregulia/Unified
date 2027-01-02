@@ -121,7 +121,7 @@ Nothing listed here is implemented unless its row says so.
 | BL-ED1 | UX | Enhanced Debug metric groups have no title on Minecraft 26.3 (26.3 debug groups take no title or accent; the first line names the metric) | Recorded by the PO 2026-12-22 as a remaining item | Pending | [Enhanced Debug §12](../qol/specifications/enhanced-debug-v1.md#12-remaining-items), [§A13](#a13-enhanced-debug-remaining-items) |
 | BL-SC9 | Bug (CI) | Server workflow: the "Server game tests" step ends in failure after about 30 minutes (run 50820350468, 2026-12-21) | Recorded by the PO 2026-12-22: **must be resolved before release** | **Done** 2026-12-22 (`6925132`; hosted run 51068875410 green) | [§A13](#a13-enhanced-debug-remaining-items) |
 | BL-MP1 | Bug (tests) | `AT3-FABRIC-MULTIPLAYER` cannot run on 1.21 and 1.21.1: Fabric's game-test module starts no in-process dedicated server there; the case answers BLOCKED | Found 2026-12-30 | **Resolved** 2027-01-01: `AT3-FABRIC-QUIT-PING` makes the same checks with the packaged client and a server in its own process; the old case is NOT_APPLICABLE on those two versions | [§A14](#a14-fastquit-and-fast-ip-ping-against-a-dedicated-server-before-1212) |
-| BL-SA1 | Bug | **Shulker Access refuses every storage on installed Fabric games of Minecraft 1.21 to 1.21.11** (nothing is moved or lost): it found the game's fields by names that only development launches have there | Found 2026-12-30. **Corrected in the code on 2027-01-01** (`83640e71`) and verified in single player on installed games | **Open, before REL1**, until the plan `bl-sa1` passes (dedicated servers, Paper, 26.x) | [§A15](#a15-shulker-access-on-installed-fabric-games-before-261) |
+| BL-SA1 | Bug | **Shulker Access refuses every storage on installed Fabric games of Minecraft 1.21 to 1.21.11** (nothing is moved or lost): it found the game's fields by names that only development launches have there | Found 2026-12-30. **Corrected in the code on 2027-01-01** (`83640e71`) | **Resolved** 2027-01-01: verified in single player on installed games and, with the packaged JARs, on dedicated servers of every Fabric version | [§A15](#a15-shulker-access-on-installed-fabric-games-before-261) |
 | BL-SA2 | Research | Before Minecraft 1.21.2, when the server alone changes the cursor of an open menu, the client keeps the old menu counter (vanilla), so Shulker Access refuses requests as STALE until the next full update. Nothing is written. Seen with raw test requests; whether a player can notice it was not tested | Found 2027-01-01 | Pending | `Sa2FabricScenario.duplicateAndReusedIds` |
 | BL-SA3 | Bug | **Inventory Tabs stay hidden on an open container when the server answers `BUSY` to its first question.** The client never asks again until the container is opened again. Nothing is written | Found 2027-01-01: `SA3-TCP` failed once on Fabric 26.3 (the cause of that run is inferred, its log has no answer); a test that forces `BUSY` shows the defect (one run) | **[Proposed]** correction on `wip/tabs-first-observation-busy`, waiting for the PO: ask again at most four times, 50 to 400 ms apart, as gestures do since SA4.1. It changes the approved "one per menu" | [Inventory Tabs, availability](../qol/specifications/inventory-tabs-v1.md#availability) |
 | BL-T2 | Bug (tests) | `AT2-TABS` ("the selected box was shown … on every frame") needs more than 100 frames within a fixed number of ticks, so a slow machine fails it with no wrong frame | Found 2027-01-01 on the laptop, Fabric 1.21.2: 97 frames with two other queues running, 106 alone; 0 wrong each time | Pending. The check was not changed; the repeat ran alone | `InventoryTabsGameTest.selectionConsistency` |
@@ -672,13 +672,15 @@ Found 2026-12-30 by the first `SA3-TCP` run outside 26.3 (1.21.11, run-hl1jmnhg)
   the correction fails (`INVALID`, detail 9: the storage is refused) and the corrected one passes. Both scenarios pass on all 12
   versions from 1.21 to 1.21.11: `Sa3Storage` (369 checks: every storage, every injected fault, item totals) and `Sa2Fabric`
   (the interface with simulated input).
-- **Still open:** no dedicated server, no Paper and no Fabric 26.x game has run with the corrected JARs. None of the 39 tasks of the
-  plan `bl-sa1` has run. Until it passes, Shulker Access is not qualified on Fabric before 26.1 and the blocker stays.
+- **Resolved 2027-01-01.** The plan `bl-sa1` passed on the laptop, 39 of 39 tasks: `SA3-TCP` with a real server on all 19 Fabric
+  versions, `SA2-FABRIC`, `SA3-STORAGE` and `AT2-TABS` on the same 19, and Paper 26.3 (builds 273, 277 and 278, and the refusal of an
+  unqualified build). Inventory Tabs passed again on all 19 NeoForge and 18 Forge targets with the new JARs, on installed games except
+  NeoForge 1.21 (development launch). Runs that failed first and why: [session record](pre-rel1-handoff.md#the-bl-sa1-plan).
 
 ### BL-SA1 plan
 
 Prepared 2026-12-31 from the code, the build caches and earlier runs. The approach is **[Approved 2027-01-01]** by the PO. Steps 2
-to 4 are done up to "run the validation below"; that validation has not started.
+to 4 are done, and the validation below passed on 2027-01-01.
 
 **Affected names.** Twelve private fields: ten on 1.21 to 1.21.4, eleven on 1.21.5 to 1.21.11. Fabric's name for each is the same in every version that has
 it (read from the mappings Loom uses for the 12 releases, 1.21 to 1.21.11).

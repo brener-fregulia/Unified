@@ -242,7 +242,7 @@ preserves historical QA evidence.
 | AC-16 | English root changelog | [CHANGELOG.md](../../CHANGELOG.md) (§9) |
 | AC-17 | Public feature history policy | §9 in effect on the website |
 | AC-18 | Defined project licensing | Decided 2026-12-23; [BL-LIC1 and BL-LIC2](licensing.md#8-decisions-and-publication-blockers) open |
-| AC-19 | No known release-blocking defects | Known issues reviewed in QA1. Open: [BL-SA1](technical-backlog.md#a15-shulker-access-on-installed-fabric-games-before-261) |
+| AC-19 | No known release-blocking defects | Known issues reviewed in QA1. [BL-SA1](technical-backlog.md#a15-shulker-access-on-installed-fabric-games-before-261) was resolved on 2027-01-01. Open, waiting for the PO: BL-SA3 in the [backlog](technical-backlog.md) |
 | AC-20 | Numeric Light Overlay and Container Access pass required scenarios (Inventory Sort removed 2026-12-23) | [RM3 feature briefs](../qol/specifications/rm3-features.md) |
 | AC-21 | Silent sound acceptance verifies actual mixing | Subtitles plus programmatic sound events, gain and mute assertions under isolated output |
 

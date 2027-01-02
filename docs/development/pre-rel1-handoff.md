@@ -702,8 +702,11 @@ updated at checkpoints; results per target are in the
   on a repeat: 1.21.4 and Paper 26.3 after corrections to the tests, 26.3 as
   described above, and 1.21.2, which had failed under load (BL-T2).
 - The server game tests pass on NeoForge (19 targets) and Forge (18).
-- BL-SA1 stays open until Inventory Tabs has passed on NeoForge and Forge
-  with the new JARs; those tasks are first in the queue `clients`.
+- Inventory Tabs passes with the new JARs on all 19 NeoForge and 18 Forge
+  targets (22:42). Forge 26.2 failed first: the test JAR lacked a test-only
+  class on 26.1 to 26.2 (`5fa0a9e3`). NeoForge 1.21 is a development launch,
+  the others are installed games.
+- **BL-SA1 is resolved.** BL-SA3 is open and waits for the PO.
 
 ### How the laptop runs it
 

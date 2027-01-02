@@ -18,8 +18,6 @@ The format is based on [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.
   would be chosen. Unified Settings says so. REI's own search and Unified Search everywhere else work, as does REI on Fabric.
 - **NeoForge has only beta builds** for Minecraft 1.21.2, 1.21.6, 1.21.7, 1.21.9, 26.1, 26.1.1, 26.4 and 26.4.1, so Unified's
   compatibility there is beta too. The mod list names the NeoForge build it was tested with.
-- **Shulker Access on Fabric before Minecraft 26.1** works in single player since the correction below, but is not tested on servers
-  with Unified Server yet (BL-SA1).
 - Shulker Access on Paper needs Unified Server Paper on Paper 26.3 build 273, 277 or 278, with the provider and the
   `unified.shulker_access` permission granted by the server (SA4); the Unified Server settings text now says so.
 - Shulker Access checks the actual inventory backing before moving items.

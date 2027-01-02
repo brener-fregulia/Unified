@@ -77,11 +77,11 @@ export const features = [
   }),
   feature('shulker_access', qol + 'shulker-access-v1.md', {
     name: 'Shulker Access', summary: 'Use a Shulker Box without placing it, while it stays in your inventory or in an open container.',
-    limits: 'On Fabric before Minecraft 26.1 it is not tested in multiplayer yet. On Paper it works only on 26.3 builds 273, 277 and 278. Multiplayer with NeoForge or Forge is not fully tested yet. Dropping items straight from a box is not available. Storage changed by some mods, such as Lithium after a hopper touched the container, stays read-only.',
+    limits: 'On Paper it works only on 26.3 builds 273, 277 and 278. Multiplayer with NeoForge or Forge is not fully tested yet. Dropping items straight from a box is not available. Storage changed by some mods, such as Lithium after a hopper touched the container, stays read-only.',
     usage: 'Point at a box item: Alt + wheel selects an item, Alt + click takes it, and a middle-click opens a floating panel for boxes in your inventory. Every change is made and checked by the server. It works in singleplayer for the world’s owner, and on servers whose administrators turn it on in Unified Server.',
   }, {
     name: 'Acesso à Caixa de Shulker', summary: 'Use uma caixa de shulker sem colocá-la no chão, no seu inventário ou em um recipiente aberto.',
-    limits: 'No Fabric antes do Minecraft 26.1, ainda não foi testado no multijogador. No Paper, funciona apenas nas builds 273, 277 e 278 da 26.3. O multijogador com NeoForge ou Forge ainda não foi totalmente testado. Não é possível largar itens direto de uma caixa. Armazenamentos alterados por alguns mods, como o Lithium depois que um funil toca o recipiente, ficam somente para leitura.',
+    limits: 'No Paper, funciona apenas nas builds 273, 277 e 278 da 26.3. O multijogador com NeoForge ou Forge ainda não foi totalmente testado. Não é possível largar itens direto de uma caixa. Armazenamentos alterados por alguns mods, como o Lithium depois que um funil toca o recipiente, ficam somente para leitura.',
     usage: 'Aponte para o item da caixa: Alt + roda seleciona um item, Alt + clique o pega e o clique do meio abre um painel flutuante para caixas do seu inventário. Cada mudança é feita e conferida pelo servidor. Funciona no modo um jogador para o dono do mundo e em servidores cujos administradores ativem o recurso no Unified Server.',
   }, { server: 'multiplayer' }),
   feature('container_access', qol + 'container-access-v1.md', {
