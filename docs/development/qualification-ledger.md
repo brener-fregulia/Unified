@@ -36,12 +36,12 @@ Each cell counts scenarios whose latest verdict is PASS. Failures are named.
 | 1.21.4 | build 2<br>client 16<br>TCP 6<br>transactions 2<br>viewers 1<br>(10 blocked) | build 2<br>client 22<br>server tests 1<br>TCP (1 blocked)<br>viewers 1 | build 2<br>client 21<br>server tests 1<br>TCP (1 blocked) | build 2<br>TCP 1<br>(1 blocked) |
 | 1.21.5 | build 2<br>client 14<br>TCP 7<br>transactions 2<br>viewers 1<br>(10 blocked) | build 2<br>client 22<br>server tests 1<br>TCP 1<br>viewers 1 | build 2<br>client 21<br>server tests 1<br>TCP 1 | — |
 | 1.21.6 | build 2<br>client 16<br>TCP 7<br>transactions 2<br>viewers 1<br>(10 blocked) | build 2<br>client 22<br>server tests 1<br>TCP 1<br>viewers 1 | build 2<br>client 21<br>server tests 1<br>TCP 1 | build 2<br>TCP 1<br>(1 blocked) |
-| 1.21.7 | build 2<br>client 15<br>TCP 7<br>transactions 2<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>server tests 1<br>TCP 1<br>viewers 1 | build 2<br>client 21<br>server tests 1<br>TCP 1 | build 2<br>(1 blocked) |
+| 1.21.7 | build 2<br>client 16<br>TCP 7<br>transactions 2<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>server tests 1<br>TCP 1<br>viewers 1 | build 2<br>client 21<br>server tests 1<br>TCP 1 | build 2<br>TCP 1<br>(1 blocked) |
 | 1.21.8 | build 2<br>client 39 (1 blocked)<br>TCP 6<br>transactions 2<br>viewers 2 (3 blocked)<br>(10 blocked) | build 2<br>client 22<br>server tests 1<br>TCP (1 blocked)<br>viewers 1 | build 2<br>client 21<br>server tests 1<br>TCP (1 blocked) | build 2<br>TCP 1<br>(1 blocked) |
-| 1.21.9 | build 2<br>client 40<br>transactions 1<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>server tests 1<br>viewers 1 | build 2<br>client 21<br>server tests 1 | — |
+| 1.21.9 | build 2<br>client 40<br>TCP 7<br>transactions 2<br>viewers 2<br>(10 blocked) | build 2<br>client 22<br>server tests 1<br>TCP 1<br>viewers 1 | build 2<br>client 21<br>server tests 1<br>TCP 1 | — |
 | 1.21.10 | build 2<br>client 40<br>TCP 6<br>transactions 2<br>viewers 2 (3 blocked)<br>(10 blocked) | build 2<br>client 22<br>server tests 1<br>TCP (1 blocked)<br>viewers 1 | build 2<br>client 21<br>server tests 1<br>TCP (1 blocked) | build 2<br>TCP 1<br>(1 blocked) |
 | 1.21.11 | build 2<br>client 40<br>TCP 6<br>transactions 2<br>viewers 5<br>(10 blocked) | build 2<br>client 22<br>server tests 1<br>TCP (1 blocked)<br>viewers 2 | build 2<br>client 21<br>server tests 1<br>TCP (1 blocked) | build 2<br>TCP 1 |
-| 26.1 | build 2<br>client 3<br>transactions 1<br>(10 blocked) | build 2<br>client 1<br>server tests 1 | build 2<br>client 1<br>server tests 1 | — |
+| 26.1 | build 2<br>client 5<br>TCP 4<br>transactions 1<br>(10 blocked) | build 2<br>client 1<br>server tests 1<br>TCP 1 | build 2<br>client 1<br>server tests 1<br>TCP 1 | — |
 | 26.1.1 | build 2<br>client 3<br>transactions 1<br>(10 blocked) | build 2<br>client 1<br>server tests 1 | build 2<br>client 1<br>server tests 1 | — |
 | 26.1.2 | build 2<br>client 3<br>transactions 1<br>viewers 2<br>(10 blocked) | build 2<br>client 1<br>server tests 1<br>viewers 2 | build 2<br>client 1<br>server tests 1 | build 2<br>TCP 1 |
 | 26.2 | build 2<br>client 7<br>TCP 6<br>transactions 2<br>viewers 2<br>(10 blocked) | build 2<br>client 1<br>server tests 1<br>TCP (1 blocked)<br>viewers 2 | build 2<br>client 1<br>server tests 1<br>TCP (1 blocked) | build 2<br>TCP 1 |
@@ -162,6 +162,7 @@ file has them in full.
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: unifiedsearch, inventorysearch | `21e1339d` | — | NeoForge reload listener fix, 2026-12-29. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: soundcontrol, enhancedstats | `21061c2a` | — | NeoForge Sound Control reruns, 2026-12-29 14:55. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: armorhud, chatheads, containeraccess, effecthud, enhanceddebug, enhancedstats, fastipping, fastquit, foodhud, inventorysearch, inventorytabs, itemtooltip, keyboardmap, lightoverlay, mousetweaks, settings, settingsrestart, shulkerpreview, soundcontrol, targetinfo, unifiedsearch, zoom | `aca2e65b` | `150cf9f166ac` | packaged NeoForge game 150cf9f1, 2026-12-29 17:07. commit the JAR was built from, by the reflog of its checkout |
+| neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorytabs | `5fa0a9e3` | `13ea4985ed22` | installed game, packaged client, laptop, 2027-01-01 21:50 (BL-SA1), 2027-01-01 22:11 |
 | neoforge | SERVER_GAME_TEST_VERIFIED | PASS: server game tests | `195e56be` | — | server game tests, laptop, 2027-01-01 18:40, 2027-01-01 18:44. 52 tests; development launch |
 | neoforge | DEDICATED_TCP_VERIFIED | BLOCKED: AT3-NEOFORGE-TCP | `c11a1db5` | — | run-nj4b8e1x, 2026-12-30 15:25 |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | FAIL: RV4-EMI | `f5acb3f4` | — | NeoForge viewers emi, 2026-12-29 13:40. development launch: the commit's compiled classes, not the packaged JAR |
@@ -288,6 +289,7 @@ file has them in full.
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: armorhud, chatheads, effecthud, enhanceddebug, enhancedstats, fastipping, fastquit, foodhud, inventorysearch, inventorytabs, itemtooltip, keyboardmap, mousetweaks, settings, settingsrestart, shulkerpreview, soundcontrol, unifiedsearch, zoom | `17038b5d` | `af70a8672106` | installed game, packaged client, 12-30 13:43, 2026-12-30 13:43 |
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: targetinfo | `c84c39fb` | — | installed game, targetinfo 13:38, 2026-12-30 13:56. JAR built at this commit and replaced later by one from 17038b5d, which changed tests only; its hash was not kept |
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: containeraccess, lightoverlay | `0903c3eb` | `57cff98d256e` | installed game, packaged client, 12-30 14:13, 2026-12-30 14:13 |
+| neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorytabs | `5fa0a9e3` | `303efc22807d` | installed game, packaged client, laptop, 2027-01-01 21:44 (BL-SA1), 2027-01-01 22:11 |
 | neoforge | SERVER_GAME_TEST_VERIFIED | PASS: server game tests | `195e56be` | — | server game tests, laptop, 2027-01-01 18:34, 2027-01-01 18:44. 52 tests; development launch |
 | neoforge | DEDICATED_TCP_VERIFIED | BLOCKED: AT3-NEOFORGE-TCP | `d736c84b` | — | run-cb42f75o, 2026-12-30 13:55 |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-REI | `c979589e` | `af70a8672106` | packaged NeoForge game af70a867, 2026-12-29 15:35. commit the JAR was built from, by the reflog of its checkout |
@@ -326,6 +328,7 @@ file has them in full.
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: soundcontrol | `21061c2a` | — | NeoForge Sound Control reruns, 2026-12-29 14:55. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: mousetweaks | `5b08c8ba` | — | NeoForge 1.21.5 Mouse Tweaks rerun, 2026-12-29 14:56. development launch: the commit's compiled classes, not the packaged JAR |
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: fastipping | `c22c5c62` | `8979623736a6` | packaged NeoForge game 89796237, 2026-12-29 15:27. commit the JAR was built from, by the reflog of its checkout |
+| neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorytabs | `5fa0a9e3` | `db8d194ce172` | installed game, packaged client, laptop, 2027-01-01 21:39 (BL-SA1), 2027-01-01 22:11 |
 | neoforge | SERVER_GAME_TEST_VERIFIED | PASS: server game tests | `195e56be` | — | server game tests, laptop, 2027-01-01 18:33, 2027-01-01 18:44. 53 tests; development launch |
 | neoforge | DEDICATED_TCP_VERIFIED | PASS: AT3-NEOFORGE-TCP | `195e56be` | `f38868ab456e`, `ed8aae9992c8` | run-f0k6m1df, 2027-01-01 20:15 |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-REI | `c979589e` | `8979623736a6` | packaged NeoForge game 89796237, 2026-12-29 15:29. commit the JAR was built from, by the reflog of its checkout |
@@ -358,6 +361,7 @@ file has them in full.
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-1.21.6 (PO), 2026-12-29 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `99c4df9ff15f`, `d7829621f939` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: armorhud, chatheads, containeraccess, effecthud, enhanceddebug, enhancedstats, fastipping, fastquit, foodhud, inventorysearch, inventorytabs, itemtooltip, keyboardmap, lightoverlay, mousetweaks, settings, settingsrestart, shulkerpreview, soundcontrol, targetinfo, unifiedsearch, zoom | `a2d5f8f2` | `9d6789ed2123` | packaged NeoForge game 9d6789ed, 2026-12-29 16:24. commit the JAR was built from, by the reflog of its checkout |
+| neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorytabs | `5fa0a9e3` | `b31e10b13429` | installed game, packaged client, laptop, 2027-01-01 21:33 (BL-SA1), 2027-01-01 22:11 |
 | neoforge | SERVER_GAME_TEST_VERIFIED | PASS: server game tests | `195e56be` | — | server game tests, laptop, 2027-01-01 18:30, 2027-01-01 18:44. 53 tests; development launch |
 | neoforge | DEDICATED_TCP_VERIFIED | PASS: AT3-NEOFORGE-TCP | `195e56be` | `9816fe48f22d`, `49769bb8cbf6` | run-wjdwbsqh, 2027-01-01 20:36 |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-REI | `c979589e` | `9d6789ed2123` | packaged NeoForge game 9d6789ed, 2026-12-29 15:24. commit the JAR was built from, by the reflog of its checkout |
@@ -380,7 +384,7 @@ file has them in full.
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-CHAT, AT2-INVENTORY-SEARCH, AT2-TARGET, AT2-TOOLTIP, AT2-UNIFIED-SEARCH, ED-DEBUG | `0e61d05a` | `c79c94cec81b` | run-lc8wtima, 2026-12-29 10:20 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: installed Sa2Fabric, installed Sa3Storage | `83640e71` | `9ac219020c43` | installed Fabric game, settings.sh, 2027-01-01 (BL-SA1), 2027-01-01 13:19. Single player, one JVM; no server. |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS, SA2-FABRIC, SA3-STORAGE | `6a4138a0` | `312203c05812` | run-yi_4l5rf, 2027-01-01 17:50 |
-| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-INTEGRATED-COMPANION, AT3-INTEGRATED-HOST, AT3-INTEGRATED-VANILLA | `195e56be` | `312203c05812`, `2af6c1f431f1` | run-rq2opgmi, 2027-01-01 21:12 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-INTEGRATED-COMPANION, AT3-INTEGRATED-HOST, AT3-INTEGRATED-VANILLA, AT3-LAN | `195e56be` | `312203c05812`, `2af6c1f431f1` | run-rq2opgmi, 2027-01-01 21:12 |
 | fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-QUIT-PING, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, TI-PLAYERLIST-TCP | `195e56be` | `312203c05812`, `2af6c1f431f1` | run-rq2opgmi, 2027-01-01 21:12 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `ed6d8465` | `5205f53982b8`, `2af6c1f431f1` | run-g6gfzi1t, 2027-01-01 15:31 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA34-VANILLA | `195e56be` | `312203c05812` | run-rq2opgmi, 2027-01-01 21:12 |
@@ -398,9 +402,11 @@ file has them in full.
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, containeraccess, effecthud, enhanceddebug, foodhud, inventorysearch, inventorytabs, keyboardmap, lightoverlay, mousetweaks, shulkerpreview, soundcontrol, targetinfo, unifiedsearch | `2518c764` | `bbb4135e0017` | packaged Forge game bbb4135e, 2026-12-29 13:50. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: armorhud, fastipping, fastquit, itemtooltip, settings, zoom; FAIL: enhancedstats | `1dc53720` | `5bd996022d3f` | packaged Forge game 5bd99602, 2026-12-29 14:29. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: enhancedstats | `21061c2a` | `b49d5c57a889` | packaged Forge game b49d5c57, 2026-12-29 14:57. commit the JAR was built from, by the reflog of its checkout |
+| forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorytabs | `5fa0a9e3` | `722c112222a6` | installed game, packaged client, laptop, 2027-01-01 22:11 (BL-SA1), 2027-01-01 22:11 |
 | forge | SERVER_GAME_TEST_VERIFIED | PASS: server game tests | `195e56be` | — | server game tests, laptop, 2027-01-01 18:29, 2027-01-01 18:44. 53 tests; development launch |
 | forge | DEDICATED_TCP_VERIFIED | PASS: AT3-FORGE-TCP | `195e56be` | `312203c05812`, `71b47f897818` | run-8za9jaxm, 2027-01-01 21:04 |
 | paper | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `f3b84121750c` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
+| paper | DEDICATED_TCP_VERIFIED | PASS: AT3-PAPER-TCP | `195e56be` | `312203c05812`, `cb7d80ac1d86` | run-rq2opgmi, 2027-01-01 21:12 |
 | paper | BLOCKED | BLOCKED: AT3-PAPER-TCP | `53a015b3` | — | missing fixture paper-1.21.7 (PO), 2026-12-29 |
 
 ### 1.21.8
@@ -439,6 +445,7 @@ file has them in full.
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, fastipping | `1818217b` | `5d279350fe41` | packaged Forge game 5d279350, 2026-12-28 15:15. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: containeraccess, enhancedstats, inventorysearch, mousetweaks | `1818217b` | `e457773ad1bd` | packaged Forge game e457773a, 2026-12-28 15:34. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: settings | `ce7564aa` | `7a27b38cdfb5` | packaged Forge game 7a27b38c, 2026-12-29 15:48. commit the JAR was built from, by the reflog of its checkout |
+| forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorytabs | `5fa0a9e3` | `23a34dd84ba2` | installed game, packaged client, laptop, 2027-01-01 22:05 (BL-SA1), 2027-01-01 22:11 |
 | forge | SERVER_GAME_TEST_VERIFIED | PASS: server game tests | `195e56be` | — | server game tests, laptop, 2027-01-01 18:27, 2027-01-01 18:44. 53 tests; development launch |
 | forge | DEDICATED_TCP_VERIFIED | BLOCKED: AT3-FORGE-TCP | `1dd1bb12` | — | run-eiu9g56q, 2026-12-30 15:11 |
 | paper | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `18e0fac5479a` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
@@ -456,7 +463,10 @@ file has them in full.
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-INTEGRATED-COMPANION, AT3-INTEGRATED-VANILLA, AT3-LAN | `604e953c` | `2a0e117d0a9c`, `eb9010e8e27c` | run-phyb4hno, 2026-12-28 11:23 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: installed Sa2Fabric, installed Sa3Storage | `83640e71` | `7e783320aca4` | installed Fabric game, settings.sh, 2027-01-01 (BL-SA1), 2027-01-01 13:19. Single player, one JVM; no server. |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS, SA2-FABRIC, SA3-STORAGE | `6a4138a0` | `0c33d0559c0b` | run-8_bqpi4_, 2027-01-01 17:41 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-INTEGRATED-COMPANION, AT3-INTEGRATED-HOST, AT3-INTEGRATED-VANILLA, AT3-LAN | `195e56be` | `0c33d0559c0b`, `2d868183606f` | run-jdfdrxxh, 2027-01-01 21:43 |
+| fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-QUIT-PING, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, TI-PLAYERLIST-TCP | `195e56be` | `0c33d0559c0b`, `2d868183606f` | run-jdfdrxxh, 2027-01-01 21:43 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `ed6d8465` | `9c87e6044a2f`, `2d868183606f` | run-t9vbclg7, 2027-01-01 15:08 |
+| fabric | TRANSACTION_QUALIFIED | PASS: SA34-VANILLA | `195e56be` | `0c33d0559c0b` | run-jdfdrxxh, 2027-01-01 21:43 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-REI | `0b0e1ea5` | `2a0e117d0a9c` | run-1nqj8iap, 2026-12-28 10:36 |
 | fabric | VIEWER_INTEGRATION_QUALIFIED | PASS: RV3-NONE | `b0569ebd` | `2a0e117d0a9c` | run-46em3kle, 2026-12-28 11:03 |
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-1.21.9 (PO), 2026-12-29 |
@@ -466,6 +476,7 @@ file has them in full.
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: fastipping | `c22c5c62` | `b3da462e8d59` | packaged NeoForge game b3da462e, 2026-12-29 15:24. commit the JAR was built from, by the reflog of its checkout |
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorytabs | `5fa0a9e3` | `8ae63d6efe2c` | installed game, packaged client, laptop, 2027-01-01 21:13 (BL-SA1), 2027-01-01 21:27 |
 | neoforge | SERVER_GAME_TEST_VERIFIED | PASS: server game tests | `82afebfd` | — | server game tests, laptop, 2027-01-01 18:22, 2027-01-01 18:24. 53 tests; development launch |
+| neoforge | DEDICATED_TCP_VERIFIED | PASS: AT3-NEOFORGE-TCP | `195e56be` | `0c33d0559c0b`, `4834d0d87e13` | run-r38a6w23, 2027-01-01 21:31 |
 | neoforge | VIEWER_INTEGRATION_QUALIFIED | PASS: RV4-REI | `c979589e` | `b3da462e8d59` | packaged NeoForge game b3da462e, 2026-12-29 15:04. commit the JAR was built from, by the reflog of its checkout |
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `2d8bfd34da43`, `973655f28f82` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: lightoverlay | `6b1c9ad0` | `e6aa0679e941` | packaged Forge game e6aa0679, 2026-12-28 17:12. commit the JAR was built from, by the reflog of its checkout |
@@ -473,7 +484,9 @@ file has them in full.
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: armorhud, containeraccess, effecthud, enhanceddebug, fastquit, foodhud, itemtooltip, keyboardmap, settings, soundcontrol, zoom; FAIL: enhancedstats, fastipping | `1dc53720` | `023310803d68` | packaged Forge game 02331080, 2026-12-29 14:41. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: enhancedstats | `21061c2a` | `269d0e612b7c` | packaged Forge game 269d0e61, 2026-12-29 14:53. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: fastipping | `c979589e` | `269d0e612b7c` | packaged Forge game 269d0e61, 2026-12-29 14:59. commit the JAR was built from, by the reflog of its checkout |
+| forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorytabs | `5fa0a9e3` | `7bde3c0c5888` | installed game, packaged client, laptop, 2027-01-01 22:00 (BL-SA1), 2027-01-01 22:11 |
 | forge | SERVER_GAME_TEST_VERIFIED | PASS: server game tests | `82afebfd` | — | server game tests, laptop, 2027-01-01 18:23, 2027-01-01 18:24. 53 tests; development launch |
+| forge | DEDICATED_TCP_VERIFIED | PASS: AT3-FORGE-TCP | `195e56be` | `0c33d0559c0b`, `83e0ff3b79a8` | run-r38a6w23, 2027-01-01 21:31 |
 
 ### 1.21.10
 
@@ -508,6 +521,7 @@ file has them in full.
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `6a4782c47bdc`, `7d5e78c6fb1c` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: chatheads, enhanceddebug, inventorytabs | `9725885f` | `a5265c984de9` | packaged Forge game a5265c98, 2026-12-29 11:15. commit the JAR was built from, by the reflog of its checkout |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: armorhud, containeraccess, effecthud, enhancedstats, fastipping, fastquit, foodhud, inventorysearch, itemtooltip, keyboardmap, lightoverlay, mousetweaks, settings, shulkerpreview, soundcontrol, targetinfo, unifiedsearch, zoom | `9953687b` | `a920d0ee26cd` | packaged Forge game a920d0ee, 2026-12-29 17:15. commit the JAR was built from, by the reflog of its checkout |
+| forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorytabs | `5fa0a9e3` | `e19f805973f4` | installed game, packaged client, laptop, 2027-01-01 21:55 (BL-SA1), 2027-01-01 22:11 |
 | forge | SERVER_GAME_TEST_VERIFIED | PASS: server game tests | `82afebfd` | — | server game tests, laptop, 2027-01-01 18:20, 2027-01-01 18:24. 53 tests; development launch |
 | forge | DEDICATED_TCP_VERIFIED | BLOCKED: AT3-FORGE-TCP | `7dcee50f` | — | run-vgoutfjy, 2026-12-30 14:56 |
 | paper | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `95e89b217cbe` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
@@ -579,14 +593,18 @@ file has them in full.
 | --- | --- | --- | --- | --- | --- |
 | fabric | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `13f43be97cc4`, `04f54f37a075`, `520d157ad8da` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT2-TABS, SA2-FABRIC, SA3-STORAGE | `6a4138a0` | `dd5efa07ddcb` | run-ftmylk8_, 2027-01-01 18:35 |
+| fabric | CLIENT_ACCEPTANCE_VERIFIED | PASS: AT3-INTEGRATED-COMPANION, AT3-INTEGRATED-HOST | `195e56be` | `dd5efa07ddcb`, `a2fc3395ee11` | run-zzadeklb, 2027-01-01 22:05 |
+| fabric | DEDICATED_TCP_VERIFIED | PASS: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-QUIT-PING, AT3-FABRIC-TCP | `195e56be` | `dd5efa07ddcb`, `a2fc3395ee11` | run-zzadeklb, 2027-01-01 22:05 |
 | fabric | TRANSACTION_QUALIFIED | PASS: SA3-TCP | `7c8b5603` | `dd5efa07ddcb`, `a2fc3395ee11` | run-5ucazi78, 2027-01-01 16:35 |
 | fabric | BLOCKED | BLOCKED: AT3-FABRIC-MULTIPLAYER, AT3-FABRIC-NO-COMPANION, AT3-FABRIC-TCP, AT3-FABRIC-VANILLA, CA-TCP, R4S0-FABRIC, R4S1-FABRIC, SA3-TCP, SA34-VANILLA, TI-PLAYERLIST-TCP | `53a015b3` | — | missing fixture fabric-26.1 (PO), 2026-12-29 |
 | neoforge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `04f54f37a075`, `520d157ad8da` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | neoforge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorytabs | `5fa0a9e3` | `dd5efa07ddcb` | installed game, packaged client, laptop, 2027-01-01 20:40 (BL-SA1), 2027-01-01 20:44 |
 | neoforge | SERVER_GAME_TEST_VERIFIED | PASS: server game tests | `82afebfd` | — | server game tests, laptop, 2027-01-01 18:17, 2027-01-01 18:24. 53 tests; development launch |
+| neoforge | DEDICATED_TCP_VERIFIED | PASS: AT3-NEOFORGE-TCP | `195e56be` | `dd5efa07ddcb`, `a2fc3395ee11` | run-npubbssv, 2027-01-01 21:57 |
 | forge | BUILD_VERIFIED | PASS: reproducible, verifyDist | `1ad6454f` | `ca0b968b6f69`, `548e1879fefa` | hosted run 52567693685 and the desktop, identical bytes, 2026-12-29 |
 | forge | CLIENT_ACCEPTANCE_VERIFIED | PASS: inventorytabs | `5fa0a9e3` | `02c0a1d176c7` | installed game, packaged client, laptop, 2027-01-01 20:44 (BL-SA1), 2027-01-01 20:44 |
 | forge | SERVER_GAME_TEST_VERIFIED | PASS: server game tests | `82afebfd` | — | server game tests, laptop, 2027-01-01 18:18, 2027-01-01 18:24. 53 tests; development launch |
+| forge | DEDICATED_TCP_VERIFIED | PASS: AT3-FORGE-TCP | `195e56be` | `dd5efa07ddcb`, `9b6001f2680a` | run-npubbssv, 2027-01-01 21:57 |
 
 ### 26.1.1
 
