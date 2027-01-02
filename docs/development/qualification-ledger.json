@@ -2447,6 +2447,39 @@
   {
    "minecraft": "1.21.3",
    "loader": "neoforge",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "7dec5258bdfa",
+   "date": "2027-01-01 23:00",
+   "evidence": "installed game, packaged client, laptop, 2027-01-01, suite not finished; itemtooltip: wrong expectation in the test",
+   "artifacts": {
+    "unified-client-1.21.3.0-alpha.1-SNAPSHOT-neoforge.jar": "2f69a1f14a04db8bee5f35b17d28ac4742b57f8f12cadaa86eab451ecf3df365"
+   },
+   "results": {
+    "PASS": [
+     "targetinfo",
+     "mousetweaks",
+     "inventorysearch",
+     "unifiedsearch",
+     "soundcontrol",
+     "chatheads",
+     "shulkerpreview",
+     "lightoverlay",
+     "containeraccess",
+     "enhanceddebug",
+     "keyboardmap",
+     "foodhud",
+     "effecthud",
+     "armorhud",
+     "zoom"
+    ],
+    "FAIL": [
+     "itemtooltip"
+    ]
+   }
+  },
+  {
+   "minecraft": "1.21.3",
+   "loader": "neoforge",
    "state": "SERVER_GAME_TEST_VERIFIED",
    "commit": "195e56be6605",
    "date": "2027-01-01 18:44",
@@ -8787,6 +8820,49 @@
   {
    "minecraft": "26.1.2",
    "loader": "fabric",
+   "state": "CLIENT_ACCEPTANCE_VERIFIED",
+   "commit": "195e56be6605",
+   "date": "2027-01-01 22:44",
+   "evidence": "run-v4zv8dz8",
+   "artifacts": {
+    "unified-client-26.1.2.0-alpha.1-SNAPSHOT.jar": "5d7b8b577f30a2a0ba38c1cdecc170f304563321fc9a7cc996274ab9006918a8",
+    "unified-server-26.1.2.0-alpha.1-SNAPSHOT.jar": "c3d36973b7f61b5390ba130ebe64b083312f3767ddb49112200bbf2e6a9c89a1"
+   },
+   "results": {
+    "PASS": [
+     "AT3-INTEGRATED-COMPANION",
+     "AT3-INTEGRATED-HOST",
+     "AT3-INTEGRATED-VANILLA",
+     "AT3-LAN"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.1.2",
+   "loader": "fabric",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "195e56be6605",
+   "date": "2027-01-01 22:44",
+   "evidence": "run-v4zv8dz8",
+   "artifacts": {
+    "unified-client-26.1.2.0-alpha.1-SNAPSHOT.jar": "5d7b8b577f30a2a0ba38c1cdecc170f304563321fc9a7cc996274ab9006918a8",
+    "unified-server-26.1.2.0-alpha.1-SNAPSHOT.jar": "c3d36973b7f61b5390ba130ebe64b083312f3767ddb49112200bbf2e6a9c89a1"
+   },
+   "results": {
+    "PASS": [
+     "AT3-FABRIC-MULTIPLAYER",
+     "AT3-FABRIC-NO-COMPANION",
+     "AT3-FABRIC-QUIT-PING",
+     "AT3-FABRIC-TCP",
+     "AT3-FABRIC-VANILLA",
+     "CA-TCP",
+     "TI-PLAYERLIST-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.1.2",
+   "loader": "fabric",
    "state": "TRANSACTION_QUALIFIED",
    "commit": "bc244609fc72",
    "date": "2026-12-30 16:08",
@@ -8815,6 +8891,22 @@
    "results": {
     "PASS": [
      "SA3-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.1.2",
+   "loader": "fabric",
+   "state": "TRANSACTION_QUALIFIED",
+   "commit": "195e56be6605",
+   "date": "2027-01-01 22:44",
+   "evidence": "run-v4zv8dz8",
+   "artifacts": {
+    "unified-client-26.1.2.0-alpha.1-SNAPSHOT.jar": "5d7b8b577f30a2a0ba38c1cdecc170f304563321fc9a7cc996274ab9006918a8"
+   },
+   "results": {
+    "PASS": [
+     "SA34-VANILLA"
     ]
    }
   },
@@ -8993,6 +9085,23 @@
   },
   {
    "minecraft": "26.1.2",
+   "loader": "forge",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "195e56be6605",
+   "date": "2027-01-01 22:36",
+   "evidence": "run-24qhk3mh",
+   "artifacts": {
+    "unified-client-26.1.2.0-alpha.1-SNAPSHOT.jar": "5d7b8b577f30a2a0ba38c1cdecc170f304563321fc9a7cc996274ab9006918a8",
+    "unified-server-26.1.2.0-alpha.1-SNAPSHOT-forge.jar": "b0036d65d33ef3367970a58307bc553b0f95581f6d360da64501f40aff8d68da"
+   },
+   "results": {
+    "PASS": [
+     "AT3-FORGE-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.1.2",
    "loader": "paper",
    "state": "BUILD_VERIFIED",
    "commit": "1ad6454f1bd4e2e78dcad8eb35f1870f17ed2e8c",
@@ -9035,6 +9144,23 @@
    "artifacts": {
     "unified-client-26.1.2.0-alpha.1-SNAPSHOT.jar": "4568b3a11dd4ed549ab413206fac7567e96ba93903be655ac5bc8f1441ac4495",
     "unified-server-26.1.2.0-alpha.1-SNAPSHOT-paper.jar": "6fdbc9a69d6524c9e9d8b308a81c219b5ef239594d3cfcb310bad8c68da40735"
+   },
+   "results": {
+    "PASS": [
+     "AT3-PAPER-TCP"
+    ]
+   }
+  },
+  {
+   "minecraft": "26.1.2",
+   "loader": "paper",
+   "state": "DEDICATED_TCP_VERIFIED",
+   "commit": "195e56be6605",
+   "date": "2027-01-01 22:44",
+   "evidence": "run-v4zv8dz8",
+   "artifacts": {
+    "unified-client-26.1.2.0-alpha.1-SNAPSHOT.jar": "5d7b8b577f30a2a0ba38c1cdecc170f304563321fc9a7cc996274ab9006918a8",
+    "unified-server-26.1.2.0-alpha.1-SNAPSHOT.jar": "c3d36973b7f61b5390ba130ebe64b083312f3767ddb49112200bbf2e6a9c89a1"
    },
    "results": {
     "PASS": [

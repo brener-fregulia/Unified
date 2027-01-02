@@ -708,27 +708,88 @@ updated at checkpoints; results per target are in the
   the others are installed games.
 - **BL-SA1 is resolved.** BL-SA3 is open and waits for the PO.
 
+### State when the PO stopped the session (23:00)
+
+Nothing is running: both queues, the test games, the builds and the private
+KWin were stopped. No product failure came from the last runs.
+
+| Queue | State | Left |
+| --- | --- | --- |
+| `bl-sa1` | 39 of 39 | Nothing |
+| `server-gametests` | 37 of 37 | Nothing |
+| `servers` | 39 of 66, none failed | Full set on 26.4, 26.4.1 and 1.21.1; only the NeoForge and Forge servers on 1.21.4, 1.21.8, 1.21.10, 1.21.11 and 26.2 |
+| `clients` | 102 of 416 passed, 1 failed | 5 scenarios and the failed one on NeoForge 1.21.3; the other scenarios of NeoForge 1.21, 1.21.2 and 26.1 to 26.4, and of Forge 26.1 to 26.4.1 |
+
+- Real NeoForge and Forge servers pass on 10 versions in this session: 1.21,
+  1.21.2, 1.21.3, 1.21.5, 1.21.6, 1.21.7, 1.21.9, 26.1, 26.1.1 and 26.1.2
+  (1.21.2 has no Forge). The Fabric network cases, and Paper where a stable
+  build exists, pass on the same versions.
+- Complete client suites: NeoForge 10 of 19, Forge 11 of 18.
+- **Open test failure:** `itemtooltip` on NeoForge 1.21.3. Unified keeps
+  NeoForge's F3+H text, as it should, but the check expects `[1 + 7]` and
+  NeoForge 1.21.2 and 1.21.3 write `[Entity: 1 | Item: 7]`; the 1.21 build
+  has no such text. The corrected check is on `wip/itemtooltip-loader-detail`
+  (`0a3f1169`) and **has not been compiled or run**.
+
+### Waiting for the PO
+
+- **BL-SA3:** may the client ask again, at most four times for each opened
+  container, when the server answers `BUSY`, and may
+  `wip/tabs-first-observation-busy` be merged? It changes the specification's
+  approved "one per menu". After the merge, build again and repeat `SA3-TCP`,
+  `AT2-TABS` and `inventorytabs`. The final matrix waits for this decision.
+
+### Next steps
+
+1. Start the private KWin and resume `servers` (commands below). Nothing
+   blocks it.
+2. Run `bash ~/.cache/unified/tooltip.sh` after `git switch
+   wip/itemtooltip-loader-detail` in `worktrees/dev`: NeoForge 1.21.3, 1.21.2,
+   1.21.4 (control) and 1.21. Run `itemtooltip` on one Fabric version too.
+   When they pass, merge it into `main`.
+3. Move `worktrees/clients` to that commit. `retry` refuses a build that
+   passed, so empty the `attempts` of `nf-build-1.21.3` and `nf-build-1.21.2`
+   in `build/validation/clients/plan.json` (both hold the old check; the 1.21
+   task builds its own), then
+   `validation_plan.py retry clients nf-1.21.3-itemtooltip`, and run the queue.
+4. `ledger-queue.py` names a commit by date. After moving the worktree, add the
+   new moment to its `commit` function.
+5. When `servers` ends, correct the website's "NeoForge and Forge servers"
+   limitation (`website/src/compat.ts`, both languages): it still says 26.3
+   only.
+6. Then RV4 (REI on Fabric 26.1, 26.1.1 and 26.4; JEI on Fabric 26.4), the 26.4
+   reproducibility comparison, and the release candidate
+   ([audit §6](development-completion-audit-2026-12-29.md)).
+
 ### How the laptop runs it
 
-- Everything is in `~/.cache/unified/`: worktree `worktrees/qual` runs the
-  plans and is never edited; `worktrees/dev` is for changes; `qual-env` sets
-  the private display and the Java versions.
-- Windows open on a private headless KWin, not on the PO's session.
-- To resume after a stop, with that KWin running:
+- Everything is in `~/.cache/unified/`. Each queue has a worktree that is never
+  edited while it runs: `clients` (at `5fa0a9e3`), `servers` (at `195e56be`),
+  and `qual`, whose plan is finished. `dev` is for changes. Plans and logs
+  are in each worktree's `build/validation/<plan>/` and exist only there.
+- Windows open on a private headless KWin, not on the PO's session. It was
+  stopped; start it first, and leave it running:
 
 ```bash
-cd ~/.cache/unified/worktrees/qual && . ~/.cache/unified/qual-env
-python3 tests/acceptance/validation_plan.py run bl-sa1 --interval 600
+cd ~/.cache/unified/headless-kwin && setsid nohup systemd-inhibit --what=idle \
+  --who="Unified tests" --why="Unattended qualification" \
+  env XDG_CONFIG_HOME="$PWD/config" dbus-run-session -- kwin_wayland --virtual \
+  --width 1600 --height 900 --xwayland --socket unified-test-0 --no-lockscreen \
+  --no-global-shortcuts "$PWD/hold.sh" > kwin.log 2>&1 < /dev/null &
 ```
 
-- Two more queues run beside it, each in its own worktree and resumed the same
-  way: `clients` in `worktrees/clients` (416 tasks: outstanding NeoForge and
-  Forge scenarios, and Inventory Tabs again on the other targets) and
-  `server-gametests` in `worktrees/servers` (NeoForge and Forge, 37 tasks).
-- `python3 ~/.cache/unified/ledger-queue.py`, run in a checkout of `main`, adds
-  their finished targets to the ledger.
-- A third queue, `servers`, in `worktrees/servers`, runs the dedicated-server
-  and network cases (66 tasks).
-- Three queues at once slowed the machine enough to fail `AT2-TABS` on Fabric
-  1.21.2: it drew 97 frames where the check needs more than 100, none wrong.
-  The repeat runs alone.
+- Resume a queue (`servers`, and `clients` after step 3); finished tasks are
+  kept and the two interrupted ones run again:
+
+```bash
+q=servers; cd ~/.cache/unified/worktrees/$q && . ~/.cache/unified/qual-env
+setsid nohup python3 tests/acceptance/validation_plan.py run $q --interval 900 \
+  >> build/validation/$q/plan-run.log 2>&1 < /dev/null &
+```
+
+- Results reach the ledger from a checkout of `main`: `ledger-queue.py` adds
+  client targets whose suite is complete, and `ledger.py import` adds each run
+  of `worktrees/servers/build/acceptance/`.
+- Run two queues at most. Three slowed the machine enough to fail `AT2-TABS` on
+  Fabric 1.21.2: 97 frames where the check needs more than 100, none wrong
+  (BL-T2).
