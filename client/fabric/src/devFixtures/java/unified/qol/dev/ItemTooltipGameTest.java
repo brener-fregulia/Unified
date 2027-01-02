@@ -386,8 +386,12 @@ final class ItemTooltipGameTest {
                 + "attack damage: " + lines(8, false));
         // Every other line exactly as vanilla's: the enhanced line replaces vanilla's in place.
         List<String> enhanced = lines(0, false);
-        // With F3+H NeoForge ends every attribute line with its own base and modifier; the enhanced line keeps them.
-        String loaderDetail = FabricLoader.getInstance().isModLoaded("neoforge") ? " [1 + 7]" : "";
+        // With F3+H NeoForge ends every attribute line with its own base and modifier, worded differently on 1.21.2 and
+        // 1.21.3 and not at all on 1.21. The enhanced line keeps what the unenchanted sword's line shows.
+        List<String> plain = lines(1, true).stream().filter(l -> l.contains("Attack Damage")).toList();
+        check(plain.size() == 1 && plain.getFirst().startsWith(" 8 Attack Damage"), "F3+H, unenchanted: " + plain);
+        String loaderDetail = plain.getFirst().substring(" 8 Attack Damage".length());
+        check(loaderDetail.isEmpty() || FabricLoader.getInstance().isModLoaded("neoforge"), "only NeoForge adds: " + plain);
         check(lines(0, true).stream().filter(l -> l.contains("Attack Damage")).toList()
                 .equals(List.of(" Attack Damage: 8 + 2.5 = 10.5" + loaderDetail)), "F3+H: one line, the same: " + lines(0, true));
         check(ctx.computeOnClient(mc -> {
